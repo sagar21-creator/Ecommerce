@@ -9,13 +9,14 @@ export default function RootLayout({ children }) {
       <body>
         <header>
           <a href="/" className="logo">My<span>Shop</span></a>
+          <a href="/account" className="acct">Account</a>
           <form action="/" role="search">
             <input type="search" name="q" placeholder="Search products" aria-label="Search products" />
           </form>
         </header>
         <main>{children}</main>
         <nav className="bottom">
-          <a href="/">Home</a><a href="/#categories">Categories</a><span>Cart</span><span>Account</span>
+          <a href="/">Home</a><a href="/#categories">Categories</a><span>Cart</span><a href="/account">Account</a>
         </nav>
       </body>
     </html>

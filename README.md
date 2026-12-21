@@ -22,4 +22,15 @@ Terminal 3 (site on http://localhost:3000):
 The page at http://localhost:3000 should say "connected".
 On first start, Flyway creates the database tables.
 
-Status: step 1 runs in Codespaces. Step 2 adds the catalog API and mobile home and product pages.
+Status: step 3 adds login. Google sign-in is optional; see "Google sign-in" below.
+
+## Google sign-in (optional)
+1. In Google Cloud Console create an OAuth client ID of type "Web application".
+2. Add the redirect URI: `<site address>/login/oauth2/code/google`
+3. Start the backend with these set (never commit the secret):
+
+       export APP_URL=https://$CODESPACE_NAME-3000.app.github.dev   # Codespaces only
+       export GOOGLE_CLIENT_ID=...
+       export GOOGLE_CLIENT_SECRET=...
+       export SPRING_PROFILES_ACTIVE=google
+       mvn spring-boot:run

@@ -27,3 +27,5 @@ management:
     web:
       exposure:
         include: health
+app:
+  url: ${APP_URL:http://localhost:3000}   # public address of the website

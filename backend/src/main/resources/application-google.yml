@@ -1,0 +1,14 @@
+# Enable with SPRING_PROFILES_ACTIVE=google. Keys come from environment variables; never commit them.
+spring:
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: ${GOOGLE_CLIENT_ID}
+            client-secret: ${GOOGLE_CLIENT_SECRET}
+            scope: openid,email,profile
+            redirect-uri: ${app.url}/login/oauth2/code/google
+        provider:
+          google:
+            user-name-attribute: email

@@ -1,0 +1,76 @@
+package com.example.shop.auth;
+
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.*;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
+import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.session.FindByIndexNameSessionRepository;
+import org.springframework.session.Session;
+import org.springframework.session.data.redis.config.annotation.web.http.EnableRedisIndexedHttpSession;
+
+@Configuration
+@EnableRedisIndexedHttpSession(maxInactiveIntervalInSeconds = 7 * 24 * 60 * 60)
+public class SecurityConfig {
+
+    @Bean
+    SecurityFilterChain security(HttpSecurity http, AccountService accounts, LoginAttempts attempts,
+                                 FindByIndexNameSessionRepository<? extends Session> sessions,
+                                 ObjectProvider<ClientRegistrationRepository> registrations,
+                                 @Value("${app.url}") String appUrl) throws Exception {
+        http
+            .authorizeHttpRequests(a -> a
+                .requestMatchers("/api/auth/me").authenticated()
+                .requestMatchers("/api/auth/**", "/actuator/health", "/error").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/categories", "/api/products", "/api/products/*").permitAll()
+                .anyRequest().authenticated())
+            .csrf(csrf -> csrf.spa())
+            .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+            .userDetailsService(accounts)
+            .formLogin(f -> f
+                .loginPage("/account")
+                .loginProcessingUrl("/api/auth/login")
+                .usernameParameter("email")
+                .successHandler((req, res, auth) -> {
+                    attempts.succeeded(auth.getName());
+                    res.setStatus(204);
+                })
+                .failureHandler((req, res, ex) -> {
+                    var email = req.getParameter("email");
+                    if (email != null) attempts.failed(email);
+                    res.setStatus(401);
+                })
+                .permitAll())
+            .logout(l -> l
+                .logoutUrl("/api/auth/logout")
+                .logoutSuccessHandler((req, res, auth) -> res.setStatus(204)));
+
+        if (registrations.getIfAvailable() != null) {
+            http.oauth2Login(o -> o
+                .loginPage("/account")
+                .successHandler((req, res, auth) -> {
+                    var user = (OidcUser) auth.getPrincipal();
+                    if (!Boolean.TRUE.equals(user.getEmailVerified())) {
+                        req.getSession().invalidate();
+                        res.sendRedirect(appUrl + "/account?error=google");
+                        return;
+                    }
+                    if (accounts.googleSignIn(user.getFullName(), user.getEmail(), user.getSubject())) {
+                        // end any session opened by whoever registered this email without proving it
+                        var current = req.getSession().getId();
+                        sessions.findByPrincipalName(auth.getName()).keySet().stream()
+                                .filter(id -> !id.equals(current))
+                                .forEach(sessions::deleteById);
+                    }
+                    res.sendRedirect(appUrl + "/account");
+                })
+                .failureHandler((req, res, ex) -> res.sendRedirect(appUrl + "/account?error=google")));
+        }
+        return http.build();
+    }
+}

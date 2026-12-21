@@ -30,3 +30,9 @@ nav.bottom{position:fixed;inset:auto 0 0;display:grid;grid-template-columns:repe
 nav.bottom>*{padding:16px 0}
 .detail{padding-bottom:70px}
 @media(min-width:768px){body{padding-bottom:0}nav.bottom{display:none}.grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}.detail{grid-template-columns:1fr 1fr;padding-bottom:0}.buy{position:static;padding:0;background:none}.buy button{width:auto}}
+.acct{order:3;font-weight:600}
+.auth{max-width:380px;margin:auto}.auth form{display:grid;gap:12px}
+.auth input:not([type=checkbox]){width:100%;border:1px solid #d9d7e3;border-radius:12px;padding:13px 14px;font:inherit}
+.google{display:block;text-align:center;border:1px solid #d9d7e3;background:var(--card);border-radius:12px;padding:12px;font-weight:700;margin-bottom:12px}
+button.link{background:none;color:var(--brand);padding:8px 0}
+@media(max-width:767px){.acct{display:none}}
