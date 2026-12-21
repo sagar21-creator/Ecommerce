@@ -1,0 +1,4 @@
+# Live server: no sample data
+spring:
+  flyway:
+    locations: classpath:db/migration

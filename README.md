@@ -22,4 +22,4 @@ Terminal 3 (site on http://localhost:3000):
 The page at http://localhost:3000 should say "connected".
 On first start, Flyway creates the database tables.
 
-Status: the frontend builds; the Java backend has not been compiled or run yet.
+Status: step 1 runs in Codespaces. Step 2 adds the catalog API and mobile home and product pages.
