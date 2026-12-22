@@ -82,7 +82,7 @@ export default function Cart() {
         {Number(cart.discount) > 0 && <p className="row save"><span>Discount</span><span>− {rupees(cart.discount)}</span></p>}
         <p className="row big"><span>Total</span><span>{rupees(cart.total)}</span></p>
         <p className="muted">Delivery charges are added at checkout.</p>
-        <button className="wide" disabled>Checkout (next step)</button>
+        <a className="btn" href="/checkout">Checkout</a>
       </aside>
     </div>
   );

@@ -1,0 +1,214 @@
+package com.example.shop.order;
+
+import com.example.shop.ShopProperties;
+import com.example.shop.cart.CartService;
+import com.example.shop.common.ResourceNotFoundException;
+import com.example.shop.order.OrderDtos.*;
+import java.math.BigDecimal;
+import java.security.SecureRandom;
+import java.time.OffsetDateTime;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
+
+@Service
+@Transactional
+public class OrderService {
+    private static final SecureRandom RANDOM = new SecureRandom();
+    private static final String ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";   // no 0/O/1/I
+
+    private final JdbcClient jdbc;
+    private final CartService carts;
+    private final ShopProperties shop;
+    private final JsonMapper json;
+
+    public OrderService(JdbcClient jdbc, CartService carts, ShopProperties shop, JsonMapper json) {
+        this.jdbc = jdbc;
+        this.carts = carts;
+        this.shop = shop;
+        this.json = json;
+    }
+
+    // ---------- what the checkout page shows ----------
+
+    @Transactional(readOnly = true)
+    public Options options(long cartId, DeliveryType delivery) {
+        var q = carts.quote(cartId, false);
+        if (q.lines().isEmpty()) throw bad("Your cart is empty");
+        var totals = totals(q, delivery);
+        return new Options(totals, cod(totals, delivery), shop.allowedStates(), shop.pickup().address());
+    }
+
+    private OrderPricing.Totals totals(CartService.Quote q, DeliveryType delivery) {
+        return OrderPricing.totals(q.subtotal(), q.discount(), delivery, shop.freeShippingAbove(), shop.shippingFee());
+    }
+
+    private OrderPricing.CodOffer cod(OrderPricing.Totals t, DeliveryType delivery) {
+        var c = shop.cod();
+        return OrderPricing.codOffer(t.total(), delivery, c.enabled(), c.minPrepaidPercent(), c.maxOrder());
+    }
+
+    // ---------- placing the order ----------
+
+    public OrderView place(long cartId, Long userId, PlaceRequest r) {
+        var q = carts.quote(cartId, true);                 // locks the coupon row while we count its uses
+        if (q.lines().isEmpty()) throw bad("Your cart is empty");
+        for (var l : q.lines()) {
+            if (l.issue() != null) throw conflict(l.title() + ": " + l.issue() + ". Update your cart and try again.");
+        }
+        boolean courier = r.delivery() == DeliveryType.COURIER;
+        if (courier) checkAddress(r.address());
+
+        var totals = totals(q, r.delivery());
+        if (totals.total().compareTo(r.expectedTotal()) != 0) {
+            throw conflict("Prices changed. Please review your order and try again.");
+        }
+        var payNow = totals.total();
+        var onDelivery = BigDecimal.ZERO;
+        if (r.payment() == PaymentMode.PARTIAL_COD) {
+            var offer = cod(totals, r.delivery());
+            if (!offer.available()) throw bad("Cash on delivery is not available for this order");
+            payNow = offer.payNow();
+            onDelivery = offer.payOnDelivery();
+        }
+        if (q.couponId() != null) checkCustomerLimit(q.couponId(), userId, r.contact().email());
+
+        // Take the stock first. The condition makes it impossible to sell more than we have.
+        for (var l : q.lines()) {
+            int changed = jdbc.sql("update variant set stock = stock - :q where id = :v and stock >= :q")
+                    .param("q", l.quantity()).param("v", l.variantId()).update();
+            if (changed == 0) throw conflict(l.title() + " just sold out. Please update your cart.");
+        }
+
+        String orderNo = "SH-" + random(8);
+        String pickupCode = courier ? null : random(6);
+        long orderId = jdbc.sql("""
+                insert into orders(order_no, user_id, contact_name, contact_email, contact_phone, delivery_type,
+                                   shipping_address, coupon_id, subtotal, discount, shipping_fee, total, cod_amount, pickup_code)
+                values (:no, :u, :name, :email, :phone, :d, cast(:addr as jsonb), :cid, :sub, :disc, :ship, :total, :cod, :pc)
+                returning id
+                """)
+                .param("no", orderNo).param("u", userId).param("name", r.contact().name().strip())
+                .param("email", r.contact().email().strip().toLowerCase()).param("phone", r.contact().phone())
+                .param("d", r.delivery().name()).param("addr", courier ? addressJson(r) : null)
+                .param("cid", q.couponId()).param("sub", totals.subtotal()).param("disc", totals.discount())
+                .param("ship", totals.shipping()).param("total", totals.total()).param("cod", onDelivery)
+                .param("pc", pickupCode).query(Long.class).single();
+
+        for (var l : q.lines()) {
+            jdbc.sql("""
+                    insert into order_item(order_id, variant_id, title, sku, mrp, unit_price, unit_cost, quantity)
+                    select :o, v.id, p.title, v.sku, :mrp, :price, v.cost_price, :q
+                    from variant v join product p on p.id = v.product_id where v.id = :v
+                    """).param("o", orderId).param("v", l.variantId()).param("mrp", l.mrp())
+                    .param("price", l.price()).param("q", l.quantity()).update();
+            jdbc.sql("insert into stock_movement(variant_id, quantity, reason) values (:v, :q, 'SALE')")
+                    .param("v", l.variantId()).param("q", -l.quantity()).update();
+        }
+        carts.clear(cartId);
+        return view(orderNo, userId, r.contact().email()).orElseThrow();
+    }
+
+    private void checkAddress(Address a) {
+        if (a == null) throw bad("Enter the delivery address");
+        var allowed = shop.allowedStates();
+        if (!allowed.isEmpty() && allowed.stream().noneMatch(s -> s.equalsIgnoreCase(a.state().strip()))) {
+            throw bad("We currently deliver only in: " + String.join(", ", allowed) + ". Choose pickup or an address there.");
+        }
+    }
+
+    private void checkCustomerLimit(long couponId, Long userId, String email) {
+        int limit = jdbc.sql("select per_customer_limit from coupon where id = :id").param("id", couponId)
+                .query(Integer.class).single();
+        long used = jdbc.sql("""
+                select count(*) from orders where coupon_id = :id and status <> 'CANCELLED'
+                  and (user_id = :u or lower(contact_email) = lower(:e))
+                """).param("id", couponId).param("u", userId).param("e", email.strip()).query(Long.class).single();
+        if (used >= limit) throw bad("You have already used this coupon. Remove it to continue.");
+    }
+
+    private String addressJson(PlaceRequest r) {
+        var a = r.address();
+        var m = new LinkedHashMap<String, Object>();
+        m.put("recipient", r.contact().name().strip());
+        m.put("phone", r.contact().phone());
+        m.put("line1", a.line1().strip());
+        m.put("line2", a.line2() == null ? "" : a.line2().strip());
+        m.put("city", a.city().strip());
+        m.put("state", a.state().strip());
+        m.put("pinCode", a.pinCode());
+        return json.writeValueAsString(m);
+    }
+
+    private static String random(int n) {
+        var sb = new StringBuilder();
+        for (int i = 0; i < n; i++) sb.append(ALPHABET.charAt(RANDOM.nextInt(ALPHABET.length())));
+        return sb.toString();
+    }
+
+    // ---------- reading an order ----------
+
+    /** Visible to its owner (signed in) or to someone who knows the order number and the order email. */
+    @Transactional(readOnly = true)
+    public java.util.Optional<OrderView> view(String orderNo, Long userId, String email) {
+        var row = jdbc.sql("""
+                select id, user_id, contact_email, contact_name, status, delivery_type, shipping_address::text as addr,
+                       subtotal, discount, shipping_fee, total, cod_amount, pickup_code, created_at
+                from orders where order_no = :n
+                """).param("n", orderNo).query((rs, i) -> Map.<String, Object>ofEntries(
+                Map.entry("id", rs.getLong("id")),
+                Map.entry("owner", rs.getObject("user_id") == null ? -1L : rs.getLong("user_id")),
+                Map.entry("email", rs.getString("contact_email")),
+                Map.entry("name", rs.getString("contact_name")),
+                Map.entry("status", rs.getString("status")),
+                Map.entry("delivery", rs.getString("delivery_type")),
+                Map.entry("addr", rs.getString("addr") == null ? "{}" : rs.getString("addr")),
+                Map.entry("subtotal", rs.getBigDecimal("subtotal")),
+                Map.entry("discount", rs.getBigDecimal("discount")),
+                Map.entry("ship", rs.getBigDecimal("shipping_fee")),
+                Map.entry("total", rs.getBigDecimal("total")),
+                Map.entry("cod", rs.getBigDecimal("cod_amount")),
+                Map.entry("pc", rs.getString("pickup_code") == null ? "" : rs.getString("pickup_code")),
+                Map.entry("created", rs.getObject("created_at", OffsetDateTime.class)))).optional();
+        if (row.isEmpty()) return java.util.Optional.empty();
+        var o = row.get();
+        boolean owner = userId != null && userId.equals(o.get("owner"));
+        boolean knowsEmail = email != null && email.strip().equalsIgnoreCase((String) o.get("email"));
+        if (!owner && !knowsEmail) return java.util.Optional.empty();
+
+        var items = jdbc.sql("select title, sku, unit_price, mrp, quantity from order_item where order_id = :id order by id")
+                .param("id", o.get("id")).query((rs, i) -> new Item(rs.getString("title"), rs.getString("sku"),
+                        rs.getBigDecimal("unit_price"), rs.getBigDecimal("mrp"), rs.getInt("quantity"))).list();
+        var status = (String) o.get("status");
+        var delivery = DeliveryType.valueOf((String) o.get("delivery"));
+        var total = (BigDecimal) o.get("total");
+        var cod = (BigDecimal) o.get("cod");
+        boolean showPickup = delivery == DeliveryType.PICKUP;
+        boolean paid = !status.equals("PENDING_PAYMENT") && !status.equals("CANCELLED");
+        return java.util.Optional.of(new OrderView(orderNo, status, delivery, (String) o.get("name"),
+                json.readValue((String) o.get("addr"), new TypeReference<Map<String, Object>>() {}), items,
+                (BigDecimal) o.get("subtotal"), (BigDecimal) o.get("discount"), (BigDecimal) o.get("ship"),
+                total, total.subtract(cod), cod,
+                showPickup && paid ? (String) o.get("pc") : null,
+                showPickup ? shop.pickup().address() : null, (OffsetDateTime) o.get("created")));
+    }
+
+    public OrderView require(String orderNo, Long userId, String email) {
+        return view(orderNo, userId, email).orElseThrow(() -> new ResourceNotFoundException("Order not found"));
+    }
+
+    public Long userId(String email) {
+        return email == null ? null : jdbc.sql("select id from app_user where lower(email) = lower(:e)")
+                .param("e", email).query(Long.class).optional().orElse(null);
+    }
+
+    private static ResponseStatusException bad(String m) { return new ResponseStatusException(HttpStatus.BAD_REQUEST, m); }
+    private static ResponseStatusException conflict(String m) { return new ResponseStatusException(HttpStatus.CONFLICT, m); }
+}

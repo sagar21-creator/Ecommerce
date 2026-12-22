@@ -26,7 +26,12 @@ public class CartService {
     private record Coupon(long id, String type, BigDecimal value, BigDecimal minOrder, BigDecimal maxDiscount,
                           OffsetDateTime startsAt, OffsetDateTime endsAt, Integer totalLimit) {}
 
-    private record CouponResult(BigDecimal discount, String message) {}
+    private record CouponResult(BigDecimal discount, String message, Long couponId) {
+        CouponResult(BigDecimal discount, String message) { this(discount, message, null); }
+    }
+
+    /** The cart priced from current data. Used by checkout. */
+    public record Quote(List<Line> lines, BigDecimal subtotal, BigDecimal discount, Long couponId, String couponCode) {}
 
     private final JdbcClient jdbc;
     private final JsonMapper json;
@@ -129,7 +134,7 @@ public class CartService {
 
     public void applyCoupon(long cartId, String code) {
         var clean = code.strip().toUpperCase(Locale.ROOT);
-        var result = evaluate(clean, subtotal(lines(cartId)));
+        var result = evaluate(clean, subtotal(lines(cartId)), false);
         if (result.message() != null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, result.message());
         jdbc.sql("update cart set coupon_code = :code, updated_at = now() where id = :c")
                 .param("code", clean).param("c", cartId).update();
@@ -140,11 +145,11 @@ public class CartService {
     }
 
     /** The per-customer limit is checked when the order is placed, because guests have no account yet. */
-    private CouponResult evaluate(String code, BigDecimal subtotal) {
+    private CouponResult evaluate(String code, BigDecimal subtotal, boolean lock) {
         var found = jdbc.sql("""
                 select id, type, value, min_order, max_discount, starts_at, ends_at, total_limit
                 from coupon where code = :c
-                """).param("c", code).query((rs, i) -> new Coupon(
+                """ + (lock ? " for update" : "")).param("c", code).query((rs, i) -> new Coupon(
                 rs.getLong("id"), rs.getString("type"), rs.getBigDecimal("value"), rs.getBigDecimal("min_order"),
                 rs.getBigDecimal("max_discount"), rs.getObject("starts_at", OffsetDateTime.class),
                 rs.getObject("ends_at", OffsetDateTime.class), rs.getObject("total_limit", Integer.class))).optional();
@@ -162,7 +167,25 @@ public class CartService {
                     .param("id", c.id()).query(Long.class).single();
             if (used >= c.totalLimit()) return new CouponResult(BigDecimal.ZERO, "This coupon has been fully used");
         }
-        return new CouponResult(CouponMath.discount(c.type(), c.value(), c.maxDiscount(), subtotal), null);
+        return new CouponResult(CouponMath.discount(c.type(), c.value(), c.maxDiscount(), subtotal), null, c.id());
+    }
+
+    public Quote quote(long cartId, boolean lockCoupon) {
+        var lines = lines(cartId);
+        var subtotal = subtotal(lines);
+        var code = jdbc.sql("select coupon_code from cart where id = :c").param("c", cartId)
+                .query(String.class).optional().orElse(null);
+        if (code == null || subtotal.signum() == 0) return new Quote(lines, subtotal, BigDecimal.ZERO, null, null);
+        var r = evaluate(code, subtotal, lockCoupon);
+        if (r.message() != null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Coupon " + code + ": " + r.message());
+        }
+        return new Quote(lines, subtotal, r.discount(), r.couponId(), code);
+    }
+
+    public void clear(long cartId) {
+        jdbc.sql("delete from cart_item where cart_id = :c").param("c", cartId).update();
+        removeCoupon(cartId);
     }
 
     // ---------- reading the cart ----------
@@ -176,7 +199,7 @@ public class CartService {
         var discount = BigDecimal.ZERO;
         String message = null;
         if (code != null && subtotal.signum() > 0) {
-            var r = evaluate(code, subtotal);
+            var r = evaluate(code, subtotal, false);
             discount = r.discount();
             message = r.message();
         }

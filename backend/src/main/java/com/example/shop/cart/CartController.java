@@ -5,11 +5,6 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.security.Principal;
-import java.time.Duration;
-import java.util.UUID;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.ResponseCookie;
 import org.springframework.web.bind.annotation.*;
 
 /** Works for guests (cookie) and signed-in customers (account). */
@@ -20,13 +15,17 @@ public class CartController {
     public record QuantityRequest(@Min(0) @Max(10) int quantity) {}
     public record CouponRequest(@NotBlank @Size(max = 30) String code) {}
 
-    private static final String COOKIE = "cart_token";
+    private static final String COOKIE = CartSession.COOKIE;
     private final CartService carts;
-    private final boolean secureCookie;
+    private final CartSession session;
 
-    public CartController(CartService carts, @Value("${server.servlet.session.cookie.secure:false}") boolean secureCookie) {
+    public CartController(CartService carts, CartSession session) {
         this.carts = carts;
-        this.secureCookie = secureCookie;
+        this.session = session;
+    }
+
+    private Long cartId(Principal p, String cookie, HttpServletResponse res, boolean create) {
+        return session.cartId(p, cookie, res, create);
     }
 
     @GetMapping
@@ -73,32 +72,5 @@ public class CartController {
         long id = cartId(p, cookie, res, true);
         carts.removeCoupon(id);
         return carts.view(id);
-    }
-
-    private Long cartId(Principal p, String cookie, HttpServletResponse res, boolean create) {
-        UUID token = parse(cookie);
-        if (p != null) {
-            Long id = carts.cartFor(p.getName(), token, true);
-            if (token != null) writeCookie(res, token, Duration.ZERO);   // guest cart is now merged into the account
-            return id;
-        }
-        if (token == null && create) {
-            token = UUID.randomUUID();
-            writeCookie(res, token, Duration.ofDays(30));
-        }
-        return carts.cartFor(null, token, create);
-    }
-
-    private static UUID parse(String value) {
-        try {
-            return value == null ? null : UUID.fromString(value);
-        } catch (IllegalArgumentException e) {
-            return null;
-        }
-    }
-
-    private void writeCookie(HttpServletResponse res, UUID token, Duration age) {
-        res.addHeader(HttpHeaders.SET_COOKIE, ResponseCookie.from(COOKIE, token.toString())
-                .httpOnly(true).secure(secureCookie).sameSite("Lax").path("/").maxAge(age).build().toString());
     }
 }

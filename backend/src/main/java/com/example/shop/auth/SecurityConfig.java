@@ -26,7 +26,7 @@ public class SecurityConfig {
         http
             .authorizeHttpRequests(a -> a
                 .requestMatchers("/api/auth/me").authenticated()
-                .requestMatchers("/api/auth/**", "/api/cart/**", "/actuator/health", "/error").permitAll()
+                .requestMatchers("/api/auth/**", "/api/cart/**", "/api/checkout/**", "/api/orders/**", "/actuator/health", "/error").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/categories", "/api/products", "/api/products/*").permitAll()
                 .anyRequest().authenticated())
             .csrf(csrf -> csrf.spa())

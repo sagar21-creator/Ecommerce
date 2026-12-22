@@ -31,3 +31,11 @@ app:
   url: ${APP_URL:http://localhost:3000}   # public address of the website
 shop:
   free-shipping-above: 1499   # delivery is free above this order value; set your own policy
+  shipping-fee: 79            # flat courier charge below that value (placeholder)
+  allowed-states: Maharashtra # courier only to these states until GST registration; empty = all states
+  cod:
+    enabled: true
+    min-prepaid-percent: 30   # customer pays this much online, the rest in cash on delivery (placeholder)
+    max-order: 5000           # no COD above this order value (placeholder)
+  pickup:
+    address: "[your pickup address]"
