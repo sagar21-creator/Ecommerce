@@ -36,3 +36,26 @@ nav.bottom>*{padding:16px 0}
 .google{display:block;text-align:center;border:1px solid #d9d7e3;background:var(--card);border-radius:12px;padding:12px;font-weight:700;margin-bottom:12px}
 button.link{background:none;color:var(--brand);padding:8px 0}
 @media(max-width:767px){.acct{display:none}}
+.badge{background:var(--brand);color:#fff;border-radius:99px;font-size:.7rem;padding:1px 7px;margin-left:5px}
+header .badge{background:var(--gold);color:var(--ink)}
+.cartlink{font-weight:600}
+@media(max-width:767px){.cartlink{display:none}}
+a.btn{display:block;text-align:center;background:var(--brand);color:#fff;border-radius:12px;font-weight:700;padding:14px 24px}
+a.btn.inline{display:inline-block}
+.err{color:#b3261e;margin:6px 0}
+.cartpage{display:grid;gap:20px;padding-bottom:20px}
+.lines{display:grid;gap:10px}
+.line{display:grid;grid-template-columns:72px 1fr auto;gap:12px;background:var(--card);border-radius:14px;padding:10px;align-items:start}
+.thumb{aspect-ratio:1;border-radius:10px;background:linear-gradient(145deg,#ffe0ee,#fff0c9);display:grid;place-items:center;overflow:hidden}
+.thumb b{font-size:1.8rem;color:var(--brand)}.thumb img{width:100%;height:100%;object-fit:cover}
+.info{display:grid;gap:2px;min-width:0}
+.qty{display:flex;align-items:center;gap:10px;margin-top:6px}
+.qty button:not(.link){width:34px;height:34px;padding:0;border-radius:50%;background:#ebe9f3;color:var(--ink)}
+.qty button:disabled{opacity:.4}
+.summary{background:var(--card);border-radius:14px;padding:16px;display:grid;gap:10px;align-content:start}
+.row{display:flex;justify-content:space-between;gap:8px;margin:0}.row.big{font-size:1.2rem;font-weight:800}.row.save{color:var(--ok)}
+.free p{margin:0 0 6px;font-weight:600}.bar{height:8px;border-radius:99px;background:#ebe9f3;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
+.coupon{display:flex;gap:8px}.coupon input{flex:1;min-width:0;border:1px solid #d9d7e3;border-radius:12px;padding:11px 12px;font:inherit;text-transform:uppercase}
+button.wide{width:100%}
+.empty{text-align:center;padding:40px 0}
+@media(min-width:768px){.cartpage{grid-template-columns:1fr 360px;align-items:start}.cartpage h1,.cartpage>.err{grid-column:1/-1}.summary{position:sticky;top:72px}}

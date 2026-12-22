@@ -31,3 +31,9 @@ from (values
 ) v(handle, sku, options, mrp, price, stock, grams)
 join product p on p.handle = v.handle
 on conflict (sku) do nothing;
+
+-- Sample coupons for testing the cart
+insert into coupon(code, type, value, min_order, max_discount, starts_at, ends_at, per_customer_limit) values
+ ('WELCOME10','PERCENT',10,499,150, now() - interval '1 day', now() + interval '10 years', 1),
+ ('FLAT100','FLAT',100,999,null,   now() - interval '1 day', now() + interval '10 years', 1)
+on conflict (code) do nothing;

@@ -22,7 +22,7 @@ Terminal 3 (site on http://localhost:3000):
 The page at http://localhost:3000 should say "connected".
 On first start, Flyway creates the database tables.
 
-Status: step 3 adds login. Google sign-in is optional; see "Google sign-in" below.
+Status: step 4 adds the cart (guest and signed-in) and coupons.
 
 ## Google sign-in (optional)
 1. In Google Cloud Console create an OAuth client ID of type "Web application".
@@ -34,3 +34,8 @@ Status: step 3 adds login. Google sign-in is optional; see "Google sign-in" belo
        export GOOGLE_CLIENT_SECRET=...
        export SPRING_PROFILES_ACTIVE=google
        mvn spring-boot:run
+
+## Notes
+- Sample coupons for testing: `WELCOME10` (10% off, minimum ₹499, up to ₹150) and `FLAT100` (₹100 off, minimum ₹999).
+- Free delivery threshold: `shop.free-shipping-above` in `backend/src/main/resources/application.yml` (default 1499).
+- For a production build of the frontend, set `API_URL` before `npm run build` (it is read at build time).

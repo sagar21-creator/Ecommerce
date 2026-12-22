@@ -7,4 +7,4 @@ export async function api(path) {
   return res.json();
 }
 
-export const rupees = (n) => '₹' + Number(n).toLocaleString('en-IN');
+export { rupees } from './format';

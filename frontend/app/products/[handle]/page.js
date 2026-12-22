@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import { api, rupees } from '../../../lib/api';
+import AddToCart from '../../../components/AddToCart';
 
 const load = (handle) => api(`/api/products/${encodeURIComponent(handle)}`);
 
@@ -35,7 +36,7 @@ export default async function ProductPage({ params, searchParams }) {
         <p>{p.description}</p>
         <ul>{p.features.map((f) => <li key={f}>{f}</li>)}</ul>
         <dl>{Object.entries(p.specifications).map(([k, val]) => <div key={k}><dt>{k}</dt><dd>{val}</dd></div>)}</dl>
-        <div className="buy"><button disabled>{chosen.inStock ? 'Add to cart (coming soon)' : 'Out of stock'}</button></div>
+        <AddToCart key={chosen.id} variantId={chosen.id} inStock={chosen.inStock} />
       </div>
     </div>
   );
