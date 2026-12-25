@@ -1,62 +1,134 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { rupees } from '../../lib/format';
 import { send } from '../../lib/csrf';
+import { read, write, remove } from '../../lib/storage';
+
+const EMPTY = { name: '', email: '', phone: '', line1: '', line2: '', city: '', state: '', pinCode: '' };
+const DAY = 24 * 60 * 60 * 1000;
+
+const cleanPhone = (s) => {
+  let d = s.replace(/\D/g, '');
+  if (d.length === 12 && d.startsWith('91')) d = d.slice(2);
+  if (d.length === 11 && d.startsWith('0')) d = d.slice(1);
+  return d;
+};
+
+function validate(v, delivery, states, accepted) {
+  const e = {};
+  if (!v.name.trim()) e['contact.name'] = 'Required';
+  if (!/^\S+@\S+\.\S+$/.test(v.email.trim())) e['contact.email'] = 'Enter a valid email address';
+  if (!/^[6-9][0-9]{9}$/.test(cleanPhone(v.phone))) e['contact.phone'] = 'Enter a 10 digit mobile number';
+  if (delivery === 'COURIER') {
+    if (!v.line1.trim()) e['address.line1'] = 'Required';
+    if (!v.city.trim()) e['address.city'] = 'Required';
+    if (!v.state.trim() && !states.length) e['address.state'] = 'Required';
+    if (!/^[1-9][0-9]{5}$/.test(v.pinCode.trim())) e['address.pinCode'] = 'Enter a 6 digit PIN code';
+  }
+  if (!accepted) e.acceptTerms = 'Please accept to continue';
+  return e;
+}
+
+function Field({ id, label, error, children }) {
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      {children}
+      {error && <span id={`${id}-err`} className="field-err" role="alert">{error}</span>}
+    </div>
+  );
+}
 
 export default function Checkout() {
   const router = useRouter();
+  const formRef = useRef(null);
   const [cart, setCart] = useState(null);
-  const [me, setMe] = useState(null);
+  const [opt, setOpt] = useState(null);
+  const [v, setV] = useState(EMPTY);
+  const [ready, setReady] = useState(false);
   const [delivery, setDelivery] = useState('COURIER');
   const [payment, setPayment] = useState('ONLINE');
-  const [opt, setOpt] = useState(null);
+  const [accepted, setAccepted] = useState(false);
+  const [errors, setErrors] = useState({});
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [refresh, setRefresh] = useState(0);
 
+  // Start from the saved draft (this tab only) and the customer's last choices; fill name and email from the account.
   useEffect(() => {
+    const prefs = read('local', 'checkoutPrefs', {});
+    if (prefs.delivery) setDelivery(prefs.delivery);
+    if (prefs.payment) setPayment(prefs.payment);
+    const draft = read('session', 'checkoutDraft', {});
+    setV((x) => ({ ...x, ...draft }));
+    fetch('/api/auth/me').then((r) => (r.ok ? r.json() : null)).then((me) => {
+      if (me) setV((x) => ({ ...x, name: x.name || me.name, email: x.email || me.email }));
+    }).catch(() => {}).finally(() => setReady(true));
     fetch('/api/cart').then((r) => r.json()).then((c) => (c.lines.length ? setCart(c) : router.replace('/cart')))
       .catch(() => setError('Could not load your cart. Try again.'));
-    fetch('/api/auth/me').then((r) => (r.ok ? r.json() : null)).then(setMe).catch(() => {});
   }, [router]);
+
+  useEffect(() => { if (ready) write('session', 'checkoutDraft', v); }, [v, ready]);
 
   useEffect(() => {
     if (!cart) return;
     fetch(`/api/checkout/options?delivery=${delivery}`).then(async (r) => {
       const data = await r.json();
-      if (r.ok) { setOpt(data); setError(''); } else setError(data.detail || 'Could not load delivery options.');
+      if (r.ok) setOpt(data); else setError(data.detail || 'Could not load delivery options.');
     }).catch(() => setError('Could not reach the server. Try again.'));
-  }, [cart, delivery]);
+  }, [cart, delivery, refresh]);
 
-  useEffect(() => {
-    if (opt && !opt.cod.available) setPayment('ONLINE');
-  }, [opt]);
+  useEffect(() => { if (opt && !opt.cod.available) setPayment('ONLINE'); }, [opt]);
+  useEffect(() => { if (opt && !v.state && opt.allowedStates.length) setV((x) => ({ ...x, state: opt.allowedStates[0] })); }, [opt]);
+
+  const set = (k) => (e) => { setV((x) => ({ ...x, [k]: e.target.value })); setErrors((x) => ({ ...x, [k]: undefined })); };
+  const states = opt?.allowedStates || [];
+  const field = (key, name) => ({
+    id: key, name: key, value: v[key], onChange: set(key),
+    'aria-invalid': !!errors[name], 'aria-describedby': errors[name] ? `${key}-err` : undefined,
+  });
+
+  function focusFirst(errs) {
+    const first = Object.keys(errs)[0];
+    const el = first && formRef.current?.querySelector(`[data-err="${first}"]`);
+    if (el) setTimeout(() => el.focus(), 0);   // after the error messages have rendered
+  }
 
   async function place(e) {
     e.preventDefault();
-    const f = Object.fromEntries(new FormData(e.target));
-    setBusy(true);
+    const errs = validate(v, delivery, states, accepted);
+    setErrors(errs);
     setError('');
+    if (Object.keys(errs).length) { setError('Please check the highlighted fields.'); focusFirst(errs); return; }
+
+    let key = read('session', 'checkoutKey');
+    if (!key) { key = crypto.randomUUID(); write('session', 'checkoutKey', key); }   // a retry or double tap reuses it
+    setBusy(true);
     try {
       const res = await send('/api/checkout', 'POST', {
-        contact: { name: f.name, email: f.email, phone: f.phone },
+        contact: { name: v.name.trim(), email: v.email.trim(), phone: cleanPhone(v.phone) },
         delivery,
-        address: delivery === 'COURIER' ? { line1: f.line1, line2: f.line2, city: f.city, state: f.state, pinCode: f.pinCode } : null,
+        address: delivery === 'COURIER'
+          ? { line1: v.line1.trim(), line2: v.line2.trim(), city: v.city.trim(), state: v.state.trim(), pinCode: v.pinCode.trim() } : null,
         payment,
         expectedTotal: opt.totals.total,
-        acceptTerms: f.acceptTerms === 'on',
-      });
+        acceptTerms: accepted,
+      }, { 'Idempotency-Key': key });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.detail === 'Invalid request content.'
-          ? 'Please check the form: phone needs 10 digits and the PIN code 6 digits.' : data.detail || 'Could not place the order.');
+        if (data.errors) { setErrors(data.errors); focusFirst(data.errors); }
+        if (res.status === 409) setRefresh((n) => n + 1);   // prices or stock changed: reload the totals
+        setError(data.detail || 'Could not place the order. Please try again.');
         return;
       }
-      try { sessionStorage.setItem('orderEmail:' + data.orderNo, f.email); } catch {}
+      remove('session', 'checkoutDraft');
+      remove('session', 'checkoutKey');
+      write('local', 'checkoutPrefs', { delivery, payment }, 90 * DAY);
       window.dispatchEvent(new CustomEvent('cart:changed', { detail: { itemCount: 0 } }));
-      router.push(`/orders/${data.orderNo}`);
+      router.push(`/orders/${data.orderNo}?t=${encodeURIComponent(data.accessToken)}`);
     } catch {
-      setError('Could not reach the server. Try again.');
+      setError('Could not reach the server. Your order was not placed twice. Try again.');
     } finally {
       setBusy(false);
     }
@@ -64,49 +136,65 @@ export default function Checkout() {
 
   if (!cart) return <p>{error || 'Loading…'}</p>;
   const t = opt?.totals;
-  const states = opt?.allowedStates || [];
 
   return (
-    <form className="checkout" onSubmit={place} key={me?.email || 'guest'}>
+    <form className="checkout" onSubmit={place} noValidate ref={formRef}>
       <h1>Checkout</h1>
+      {error && <p role="alert" className="banner">{error}</p>}
+
       <section>
         <h2>Contact</h2>
-        <input name="name" placeholder="Full name" aria-label="Full name" defaultValue={me?.name} autoComplete="name" required maxLength={100} />
-        <input name="email" type="email" placeholder="Email" aria-label="Email" defaultValue={me?.email} autoComplete="email" required />
-        <input name="phone" inputMode="numeric" placeholder="Mobile number (10 digits)" aria-label="Mobile number"
-          pattern="[6-9][0-9]{9}" title="10 digit mobile number" autoComplete="tel-national" required />
+        <Field id="name" label="Full name" error={errors['contact.name']}>
+          <input {...field('name', 'contact.name')} data-err="contact.name" autoComplete="name" maxLength={100} />
+        </Field>
+        <Field id="email" label="Email" error={errors['contact.email']}>
+          <input {...field('email', 'contact.email')} data-err="contact.email" type="email" inputMode="email" autoComplete="email" />
+        </Field>
+        <Field id="phone" label="Mobile number" error={errors['contact.phone']}>
+          <input {...field('phone', 'contact.phone')} data-err="contact.phone" type="tel" inputMode="numeric" autoComplete="tel-national" placeholder="10 digits" />
+        </Field>
       </section>
 
       <section>
         <h2>Delivery</h2>
-        <label className="choice"><input type="radio" checked={delivery === 'COURIER'} onChange={() => setDelivery('COURIER')} /> Courier to my address</label>
-        <label className="choice"><input type="radio" checked={delivery === 'PICKUP'} onChange={() => setDelivery('PICKUP')} /> Pick up from the shop (free)</label>
+        <label className="choice"><input type="radio" name="delivery" checked={delivery === 'COURIER'} onChange={() => setDelivery('COURIER')} /> Courier to my address</label>
+        <label className="choice"><input type="radio" name="delivery" checked={delivery === 'PICKUP'} onChange={() => setDelivery('PICKUP')} /> Pick up from the shop (free)</label>
         {delivery === 'COURIER' ? (
           <>
-            <input name="line1" placeholder="House no, building, street" aria-label="Address line 1" autoComplete="address-line1" required maxLength={200} />
-            <input name="line2" placeholder="Area, landmark (optional)" aria-label="Address line 2" autoComplete="address-line2" maxLength={200} />
-            <input name="city" placeholder="City" aria-label="City" autoComplete="address-level2" required maxLength={80} />
-            {states.length > 0 ? (
-              <select name="state" aria-label="State" defaultValue={states[0]} required>
-                {states.map((s) => <option key={s}>{s}</option>)}
-              </select>
-            ) : (
-              <input name="state" placeholder="State" aria-label="State" autoComplete="address-level1" required maxLength={80} />
-            )}
-            <input name="pinCode" inputMode="numeric" placeholder="PIN code" aria-label="PIN code" pattern="[1-9][0-9]{5}" title="6 digit PIN code" autoComplete="postal-code" required />
+            <Field id="line1" label="House no, building, street" error={errors['address.line1']}>
+              <input {...field('line1', 'address.line1')} data-err="address.line1" autoComplete="address-line1" maxLength={200} />
+            </Field>
+            <Field id="line2" label="Area, landmark (optional)">
+              <input {...field('line2', 'address.line2')} autoComplete="address-line2" maxLength={200} />
+            </Field>
+            <div className="two">
+              <Field id="pinCode" label="PIN code" error={errors['address.pinCode']}>
+                <input {...field('pinCode', 'address.pinCode')} data-err="address.pinCode" inputMode="numeric" maxLength={6} autoComplete="postal-code" />
+              </Field>
+              <Field id="city" label="City" error={errors['address.city']}>
+                <input {...field('city', 'address.city')} data-err="address.city" autoComplete="address-level2" maxLength={80} />
+              </Field>
+            </div>
+            <Field id="state" label="State" error={errors['address.state']}>
+              {states.length > 0 ? (
+                <select {...field('state', 'address.state')}>{states.map((s) => <option key={s}>{s}</option>)}</select>
+              ) : (
+                <input {...field('state', 'address.state')} data-err="address.state" autoComplete="address-level1" maxLength={80} />
+              )}
+            </Field>
             {states.length > 0 && <p className="muted">We currently deliver only in {states.join(', ')}.</p>}
           </>
         ) : (
-          <p className="muted">Pickup address: {opt?.pickupAddress}. You will get a pickup code after payment.</p>
+          <p className="muted">Pickup address: {opt?.pickupAddress}. You get a pickup code after payment.</p>
         )}
       </section>
 
       <section>
         <h2>Payment</h2>
-        <label className="choice"><input type="radio" checked={payment === 'ONLINE'} onChange={() => setPayment('ONLINE')} /> Pay full amount online{t && ` (${rupees(t.total)})`}</label>
+        <label className="choice"><input type="radio" name="payment" checked={payment === 'ONLINE'} onChange={() => setPayment('ONLINE')} /> Pay full amount online{t && ` (${rupees(t.total)})`}</label>
         {opt?.cod.available && (
           <label className="choice">
-            <input type="radio" checked={payment === 'PARTIAL_COD'} onChange={() => setPayment('PARTIAL_COD')} />
+            <input type="radio" name="payment" checked={payment === 'PARTIAL_COD'} onChange={() => setPayment('PARTIAL_COD')} />
             Pay {rupees(opt.cod.payNow)} now, {rupees(opt.cod.payOnDelivery)} cash on delivery
           </label>
         )}
@@ -124,10 +212,19 @@ export default function Checkout() {
             <p className="row big"><span>Total</span><span>{rupees(t.total)}</span></p>
           </>
         )}
-        <label className="choice"><input type="checkbox" name="acceptTerms" required /> I accept the terms, privacy policy and return policy</label>
-        {error && <p role="alert" className="err">{error}</p>}
-        <button className="wide" disabled={busy || !opt}>{busy ? 'Placing order…' : 'Place order'}</button>
+        <label className="choice">
+          <input type="checkbox" checked={accepted} data-err="acceptTerms" aria-invalid={!!errors.acceptTerms}
+            onChange={(e) => { setAccepted(e.target.checked); setErrors((x) => ({ ...x, acceptTerms: undefined })); }} />
+          I accept the terms, privacy policy and return policy
+        </label>
+        {errors.acceptTerms && <span className="field-err" role="alert">{errors.acceptTerms}</span>}
+        <button className="wide desktop-only" disabled={busy || !opt}>{busy ? 'Placing order…' : 'Place order'}</button>
       </aside>
+
+      <div className="placebar">
+        <div><small>Total</small><strong>{t ? rupees(t.total) : '…'}</strong></div>
+        <button disabled={busy || !opt}>{busy ? 'Placing order…' : 'Place order'}</button>
+      </div>
     </form>
   );
 }

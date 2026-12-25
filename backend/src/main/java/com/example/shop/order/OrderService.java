@@ -10,6 +10,7 @@ import java.time.OffsetDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -28,8 +29,11 @@ public class OrderService {
     private final CartService carts;
     private final ShopProperties shop;
     private final JsonMapper json;
+    private final String secret;
 
-    public OrderService(JdbcClient jdbc, CartService carts, ShopProperties shop, JsonMapper json) {
+    public OrderService(JdbcClient jdbc, CartService carts, ShopProperties shop, JsonMapper json,
+                        @Value("${app.order-secret}") String secret) {
+        this.secret = secret;
         this.jdbc = jdbc;
         this.carts = carts;
         this.shop = shop;
@@ -57,7 +61,13 @@ public class OrderService {
 
     // ---------- placing the order ----------
 
-    public OrderView place(long cartId, Long userId, PlaceRequest r) {
+    /** A repeated request with the same idempotency key returns the order it already created. */
+    public OrderView place(Long cartId, Long userId, String idempotencyKey, PlaceRequest r) {
+        if (idempotencyKey != null) {
+            var existing = existing(idempotencyKey);
+            if (existing.isPresent()) return existing.get();
+        }
+        if (cartId == null) throw bad("Your cart is empty");
         var q = carts.quote(cartId, true);                 // locks the coupon row while we count its uses
         if (q.lines().isEmpty()) throw bad("Your cart is empty");
         for (var l : q.lines()) {
@@ -91,8 +101,8 @@ public class OrderService {
         String pickupCode = courier ? null : random(6);
         long orderId = jdbc.sql("""
                 insert into orders(order_no, user_id, contact_name, contact_email, contact_phone, delivery_type,
-                                   shipping_address, coupon_id, subtotal, discount, shipping_fee, total, cod_amount, pickup_code)
-                values (:no, :u, :name, :email, :phone, :d, cast(:addr as jsonb), :cid, :sub, :disc, :ship, :total, :cod, :pc)
+                                   shipping_address, coupon_id, subtotal, discount, shipping_fee, total, cod_amount, pickup_code, idempotency_key)
+                values (:no, :u, :name, :email, :phone, :d, cast(:addr as jsonb), :cid, :sub, :disc, :ship, :total, :cod, :pc, :idem)
                 returning id
                 """)
                 .param("no", orderNo).param("u", userId).param("name", r.contact().name().strip())
@@ -100,7 +110,7 @@ public class OrderService {
                 .param("d", r.delivery().name()).param("addr", courier ? addressJson(r) : null)
                 .param("cid", q.couponId()).param("sub", totals.subtotal()).param("disc", totals.discount())
                 .param("ship", totals.shipping()).param("total", totals.total()).param("cod", onDelivery)
-                .param("pc", pickupCode).query(Long.class).single();
+                .param("pc", pickupCode).param("idem", idempotencyKey).query(Long.class).single();
 
         for (var l : q.lines()) {
             jdbc.sql("""
@@ -113,7 +123,17 @@ public class OrderService {
                     .param("v", l.variantId()).param("q", -l.quantity()).update();
         }
         carts.clear(cartId);
-        return view(orderNo, userId, r.contact().email()).orElseThrow();
+        var token = OrderTokens.sign(secret, orderNo);
+        return view(orderNo, userId, token).orElseThrow().withToken(token);
+    }
+
+    @Transactional(readOnly = true)
+    public java.util.Optional<OrderView> existing(String idempotencyKey) {
+        return jdbc.sql("select order_no from orders where idempotency_key = :k").param("k", idempotencyKey)
+                .query(String.class).optional().flatMap(no -> {
+                    var token = OrderTokens.sign(secret, no);
+                    return view(no, null, token).map(v -> v.withToken(token));
+                });
     }
 
     private void checkAddress(Address a) {
@@ -155,9 +175,9 @@ public class OrderService {
 
     // ---------- reading an order ----------
 
-    /** Visible to its owner (signed in) or to someone who knows the order number and the order email. */
+    /** Visible to its owner (signed in) or to someone holding the signed link token. */
     @Transactional(readOnly = true)
-    public java.util.Optional<OrderView> view(String orderNo, Long userId, String email) {
+    public java.util.Optional<OrderView> view(String orderNo, Long userId, String token) {
         var row = jdbc.sql("""
                 select id, user_id, contact_email, contact_name, status, delivery_type, shipping_address::text as addr,
                        subtotal, discount, shipping_fee, total, cod_amount, pickup_code, created_at
@@ -180,8 +200,8 @@ public class OrderService {
         if (row.isEmpty()) return java.util.Optional.empty();
         var o = row.get();
         boolean owner = userId != null && userId.equals(o.get("owner"));
-        boolean knowsEmail = email != null && email.strip().equalsIgnoreCase((String) o.get("email"));
-        if (!owner && !knowsEmail) return java.util.Optional.empty();
+        boolean hasToken = OrderTokens.matches(secret, orderNo, token);
+        if (!owner && !hasToken) return java.util.Optional.empty();
 
         var items = jdbc.sql("select title, sku, unit_price, mrp, quantity from order_item where order_id = :id order by id")
                 .param("id", o.get("id")).query((rs, i) -> new Item(rs.getString("title"), rs.getString("sku"),
@@ -197,11 +217,11 @@ public class OrderService {
                 (BigDecimal) o.get("subtotal"), (BigDecimal) o.get("discount"), (BigDecimal) o.get("ship"),
                 total, total.subtract(cod), cod,
                 showPickup && paid ? (String) o.get("pc") : null,
-                showPickup ? shop.pickup().address() : null, (OffsetDateTime) o.get("created")));
+                showPickup ? shop.pickup().address() : null, (OffsetDateTime) o.get("created"), null));
     }
 
-    public OrderView require(String orderNo, Long userId, String email) {
-        return view(orderNo, userId, email).orElseThrow(() -> new ResourceNotFoundException("Order not found"));
+    public OrderView require(String orderNo, Long userId, String token) {
+        return view(orderNo, userId, token).orElseThrow(() -> new ResourceNotFoundException("Order not found"));
     }
 
     public Long userId(String email) {

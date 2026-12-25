@@ -9,10 +9,10 @@ export default function Order() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    let email = '';
-    try { email = sessionStorage.getItem('orderEmail:' + orderNo) || ''; } catch {}
-    fetch(`/api/orders/${orderNo}`, { headers: email ? { 'X-Order-Email': email } : {} })
-      .then(async (r) => (r.ok ? setO(await r.json()) : setError('We could not find this order. Sign in, or open the link on the device you ordered from.')))
+    // The link token travels in the address, so there is nothing to keep in browser storage.
+    const token = new URLSearchParams(window.location.search).get('t');
+    fetch(`/api/orders/${orderNo}`, { headers: token ? { 'X-Order-Token': token } : {} })
+      .then(async (r) => (r.ok ? setO(await r.json()) : setError('We could not find this order. Sign in, or use the full link you were given after ordering.')))
       .catch(() => setError('Could not reach the server. Try again.'));
   }, [orderNo]);
 

@@ -10,9 +10,12 @@ import org.springframework.security.oauth2.client.registration.ClientRegistratio
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.session.FindByIndexNameSessionRepository;
 import org.springframework.session.Session;
 import org.springframework.session.data.redis.config.annotation.web.http.EnableRedisIndexedHttpSession;
+import org.springframework.session.web.http.CookieSerializer;
+import org.springframework.session.web.http.DefaultCookieSerializer;
 
 @Configuration
 @EnableRedisIndexedHttpSession(maxInactiveIntervalInSeconds = 7 * 24 * 60 * 60)
@@ -22,14 +25,21 @@ public class SecurityConfig {
     SecurityFilterChain security(HttpSecurity http, AccountService accounts, LoginAttempts attempts,
                                  FindByIndexNameSessionRepository<? extends Session> sessions,
                                  ObjectProvider<ClientRegistrationRepository> registrations,
-                                 @Value("${app.url}") String appUrl) throws Exception {
+                                 @Value("${app.url}") String appUrl,
+                                 @Value("${server.servlet.session.cookie.secure:false}") boolean secureCookie) throws Exception {
+        // The CSRF cookie must be readable by the page's script (that is how the token is sent back), so it is not HttpOnly.
+        var csrfRepo = CookieCsrfTokenRepository.withHttpOnlyFalse();
+        csrfRepo.setCookieCustomizer(c -> c.sameSite("Lax").secure(secureCookie));
         http
             .authorizeHttpRequests(a -> a
                 .requestMatchers("/api/auth/me").authenticated()
                 .requestMatchers("/api/auth/**", "/api/cart/**", "/api/checkout/**", "/api/orders/**", "/actuator/health", "/error").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/categories", "/api/products", "/api/products/*").permitAll()
                 .anyRequest().authenticated())
-            .csrf(csrf -> csrf.spa())
+            .csrf(csrf -> {
+                csrf.spa();
+                csrf.csrfTokenRepository(csrfRepo);
+            })
             .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
             .userDetailsService(accounts)
             .formLogin(f -> f
@@ -72,5 +82,17 @@ public class SecurityConfig {
                 .failureHandler((req, res, ex) -> res.sendRedirect(appUrl + "/account?error=google")));
         }
         return http.build();
+    }
+
+    /** Login cookie: HttpOnly (scripts cannot read it), SameSite=Lax, and in production Secure with the __Host- prefix. */
+    @Bean
+    CookieSerializer cookieSerializer(@Value("${server.servlet.session.cookie.secure:false}") boolean secure) {
+        var s = new DefaultCookieSerializer();
+        s.setCookieName(secure ? "__Host-session" : "SESSION");
+        s.setUseHttpOnlyCookie(true);
+        s.setUseSecureCookie(secure);
+        s.setSameSite("Lax");
+        s.setCookiePath("/");
+        return s;
     }
 }

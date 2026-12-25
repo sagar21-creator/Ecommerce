@@ -7,3 +7,5 @@ server:
     session:
       cookie:
         secure: true
+app:
+  order-secret: ${ORDER_SECRET}   # required: the server will not start without it

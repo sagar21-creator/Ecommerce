@@ -30,5 +30,12 @@ public final class OrderDtos {
     public record OrderView(String orderNo, String status, DeliveryType delivery, String contactName,
                             Map<String, Object> address, List<Item> items, BigDecimal subtotal, BigDecimal discount,
                             BigDecimal shippingFee, BigDecimal total, BigDecimal payNow, BigDecimal payOnDelivery,
-                            String pickupCode, String pickupAddress, OffsetDateTime createdAt) {}
+                            String pickupCode, String pickupAddress, OffsetDateTime createdAt,
+                            String accessToken) {
+        /** The access token is sent only once, when the order is placed. */
+        public OrderView withToken(String token) {
+            return new OrderView(orderNo, status, delivery, contactName, address, items, subtotal, discount,
+                    shippingFee, total, payNow, payOnDelivery, pickupCode, pickupAddress, createdAt, token);
+        }
+    }
 }

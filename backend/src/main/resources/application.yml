@@ -20,6 +20,7 @@ spring:
     virtual:
       enabled: true
 server:
+  forward-headers-strategy: framework   # trust X-Forwarded-* from the Next.js proxy
   compression:
     enabled: true
 management:
@@ -29,6 +30,7 @@ management:
         include: health
 app:
   url: ${APP_URL:http://localhost:3000}   # public address of the website
+  order-secret: ${ORDER_SECRET:dev-only-secret-change-me}   # signs guest order links
 shop:
   free-shipping-above: 1499   # delivery is free above this order value; set your own policy
   shipping-fee: 79            # flat courier charge below that value (placeholder)

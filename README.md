@@ -41,3 +41,16 @@ Status: step 5 adds checkout and orders. Online payment arrives in step 6, so or
 - For a production build of the frontend, set `API_URL` before `npm run build` (it is read at build time).
 - Checkout settings (also in `application.yml`): `shipping-fee`, `allowed-states` (courier only to these states until GST registration; clear the list to ship everywhere), `cod.min-prepaid-percent`, `cod.max-order`, `pickup.address`. The numbers are placeholders; set your own policy.
 - Orders unpaid after 30 minutes are cancelled and their stock is put back (job runs every 5 minutes).
+
+## Cookies and browser storage
+| Where | What | Notes |
+|---|---|---|
+| Cookie `SESSION` (`__Host-session` in production) | Login | HttpOnly, SameSite=Lax, Secure in production. Scripts cannot read it. Kept in Redis for 7 days. |
+| Cookie `cart_token` | Guest cart id | HttpOnly, SameSite=Lax, 30 days. Merged into the account cart at sign-in. |
+| Cookie `XSRF-TOKEN` | CSRF protection | Readable by the page on purpose; it is sent back as a header on every change. |
+| sessionStorage | Checkout draft, duplicate-order key | This tab only. Removed after the order is placed. |
+| localStorage | Last delivery and payment choice | Harmless preference, expires after 90 days. No login data, tokens or addresses. |
+| Order link `?t=` | Guest access to their own order | Signed with `ORDER_SECRET`. Set `ORDER_SECRET` in production (the server refuses to start without it). |
+
+All of these are essential cookies. Analytics or advertising cookies would need a consent banner first.
+Security headers are set in `frontend/next.config.mjs`. A Content-Security-Policy is added with the payment step.
