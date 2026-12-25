@@ -1,5 +1,11 @@
 import './globals.css';
-import CartLink from '../components/CartLink';
+import CartProvider from '../components/CartProvider';
+import HeaderCart from '../components/HeaderCart';
+import PromoStrip from '../components/PromoStrip';
+import BottomNav from '../components/BottomNav';
+import CartBar from '../components/CartBar';
+import Toast from '../components/Toast';
+import { Icon } from '../components/Icons';
 
 export const metadata = { title: 'My Shop', description: 'Home, kitchen, desk and everyday accessories.' };
 export const viewport = { width: 'device-width', initialScale: 1 };
@@ -8,18 +14,22 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en">
       <body>
-        <header>
-          <a href="/" className="logo">My<span>Shop</span></a>
-          <form action="/" role="search">
-            <input type="search" name="q" placeholder="Search products" aria-label="Search products" />
-          </form>
-          <a href="/account" className="acct">Account</a>
-          <CartLink className="cartlink" />
-        </header>
-        <main>{children}</main>
-        <nav className="bottom">
-          <a href="/">Home</a><a href="/#categories">Categories</a><CartLink /><a href="/account">Account</a>
-        </nav>
+        <CartProvider>
+          <header>
+            <a href="/" className="logo">My<span>Shop</span></a>
+            <form action="/" role="search">
+              <Icon name="search" size={18} />
+              <input type="search" name="q" placeholder="Search for products" aria-label="Search products" />
+            </form>
+            <a href="/account" className="hacct">Account</a>
+            <HeaderCart />
+          </header>
+          <PromoStrip />
+          <main>{children}</main>
+          <CartBar />
+          <Toast />
+          <BottomNav />
+        </CartProvider>
       </body>
     </html>
   );

@@ -37,3 +37,17 @@ insert into coupon(code, type, value, min_order, max_discount, starts_at, ends_a
  ('WELCOME10','PERCENT',10,499,150, now() - interval '1 day', now() + interval '10 years', 1),
  ('FLAT100','FLAT',100,999,null,   now() - interval '1 day', now() + interval '10 years', 1)
 on conflict (code) do nothing;
+
+-- Sample product pictures (served by the frontend from /public/sample)
+insert into product_image(product_id, url, alt_text, position)
+select p.id, v.url, v.alt, 0
+from (values
+ ('foldable-storage-box','/sample/box.svg','Foldable storage box'),
+ ('spice-jar-set','/sample/jars.svg','Set of spice jars'),
+ ('steel-water-bottle','/sample/bottle.svg','Steel water bottle'),
+ ('desk-organiser','/sample/organiser.svg','Desk organiser'),
+ ('spiral-notebook-pack','/sample/notebooks.svg','Pack of notebooks'),
+ ('canvas-tote-bag','/sample/tote.svg','Canvas tote bag')
+) v(handle, url, alt)
+join product p on p.handle = v.handle
+where not exists (select 1 from product_image i where i.product_id = p.id);

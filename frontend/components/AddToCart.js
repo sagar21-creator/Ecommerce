@@ -1,35 +1,23 @@
 'use client';
-import { useState } from 'react';
-import { addItem } from '../lib/cart';
+import { useCart } from './CartProvider';
 
 export default function AddToCart({ variantId, inStock }) {
-  const [busy, setBusy] = useState(false);
-  const [added, setAdded] = useState(false);
-  const [error, setError] = useState('');
-
-  async function add() {
-    setBusy(true);
-    setError('');
-    try {
-      await addItem(variantId);
-      setAdded(true);
-    } catch (e) {
-      setError(e.message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
+  const { qtyOf, add, setQty, busy } = useCart();
+  const q = qtyOf(variantId);
   return (
     <div className="buy">
-      {error && <p role="alert" className="err">{error}</p>}
-      {added ? (
-        <a className="btn" href="/cart">Added. Go to cart</a>
-      ) : (
-        <button onClick={add} disabled={!inStock || busy}>
-          {!inStock ? 'Out of stock' : busy ? 'Adding…' : 'Add to cart'}
-        </button>
-      )}
+      {!inStock ? <button disabled>Out of stock</button>
+        : q === 0 ? <button disabled={busy} onClick={() => add(variantId)}>{busy ? 'Adding…' : 'Add to cart'}</button>
+        : (
+          <div className="buyrow">
+            <div className="stepper big" role="group" aria-label="Quantity">
+              <button aria-label="Remove one" disabled={busy} onClick={() => setQty(variantId, q - 1)}>−</button>
+              <span aria-live="polite">{q}</span>
+              <button aria-label="Add one" disabled={busy || q >= 10} onClick={() => setQty(variantId, q + 1)}>+</button>
+            </div>
+            <a className="btn" href="/cart">View cart</a>
+          </div>
+        )}
     </div>
   );
 }

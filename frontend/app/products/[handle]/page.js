@@ -36,7 +36,8 @@ export default async function ProductPage({ params, searchParams }) {
         <p>{p.description}</p>
         <ul>{p.features.map((f) => <li key={f}>{f}</li>)}</ul>
         <dl>{Object.entries(p.specifications).map(([k, val]) => <div key={k}><dt>{k}</dt><dd>{val}</dd></div>)}</dl>
-        <AddToCart key={chosen.id} variantId={chosen.id} inStock={chosen.inStock} />
+        <p className="policy">Returns are accepted only if an item arrives damaged, expired or not as shown. Please record an unboxing video when you open the parcel.</p>
+        <AddToCart variantId={chosen.id} inStock={chosen.inStock} />
       </div>
     </div>
   );

@@ -4,7 +4,6 @@ async function call(url, method, body) {
   const res = await send(url, method, body);
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.detail || 'Something went wrong. Please try again.');
-  window.dispatchEvent(new CustomEvent('cart:changed', { detail: data }));
   return data;
 }
 

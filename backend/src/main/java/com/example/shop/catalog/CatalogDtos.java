@@ -12,7 +12,8 @@ public final class CatalogDtos {
     public record CategoryDto(String name, String handle) implements Serializable {}
 
     public record ProductCard(String handle, String title, String image,
-                              BigDecimal price, BigDecimal mrp, int discountPercent, boolean inStock) {}
+                              BigDecimal price, BigDecimal mrp, int discountPercent, boolean inStock,
+                              long variantId, int variantCount) {}
 
     public record ProductPage(List<ProductCard> items, int page, int totalPages) {}
 

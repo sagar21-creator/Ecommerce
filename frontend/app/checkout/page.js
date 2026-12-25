@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { rupees } from '../../lib/format';
 import { send } from '../../lib/csrf';
 import { read, write, remove } from '../../lib/storage';
+import { useCart } from '../../components/CartProvider';
 
 const EMPTY = { name: '', email: '', phone: '', line1: '', line2: '', city: '', state: '', pinCode: '' };
 const DAY = 24 * 60 * 60 * 1000;
@@ -42,6 +43,7 @@ function Field({ id, label, error, children }) {
 
 export default function Checkout() {
   const router = useRouter();
+  const { reload } = useCart();
   const formRef = useRef(null);
   const [cart, setCart] = useState(null);
   const [opt, setOpt] = useState(null);
@@ -125,7 +127,7 @@ export default function Checkout() {
       remove('session', 'checkoutDraft');
       remove('session', 'checkoutKey');
       write('local', 'checkoutPrefs', { delivery, payment }, 90 * DAY);
-      window.dispatchEvent(new CustomEvent('cart:changed', { detail: { itemCount: 0 } }));
+      reload();   // the cart is empty now
       router.push(`/orders/${data.orderNo}?t=${encodeURIComponent(data.accessToken)}`);
     } catch {
       setError('Could not reach the server. Your order was not placed twice. Try again.');
