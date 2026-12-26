@@ -37,9 +37,9 @@ export default async function Home({ searchParams }) {
     : category ? categories.find((c) => c.handle === category)?.name || 'Products' : 'All products';
 
   const slides = [
-    { tone: 'p1', eyebrow: "Today's deals", title: deals[0] ? `Up to ${deals[0].discountPercent}% off` : 'Fresh arrivals', cta: 'Shop deals', href: '#deals' },
-    { tone: 'p2', eyebrow: 'Free delivery', title: 'On bigger orders', cta: 'Start shopping', href: '#all' },
-    { tone: 'p3', eyebrow: 'Collect from the shop', title: 'No delivery charge', cta: 'Order for pickup', href: '#all' },
+    { tone: 'p1', eyebrow: "Today's deals", title: deals[0] ? `Up to ${deals[0].discountPercent}% off` : 'Fresh arrivals', cta: 'Shop deals', href: '#deals', image: items[0]?.image },
+    { tone: 'p2', eyebrow: 'Free delivery', title: 'On bigger orders', cta: 'Start shopping', href: '#all', image: items[1]?.image },
+    { tone: 'p3', eyebrow: 'Collect from the shop', title: 'No delivery charge', cta: 'Order for pickup', href: '#all', image: items[2]?.image },
   ];
 
   return (

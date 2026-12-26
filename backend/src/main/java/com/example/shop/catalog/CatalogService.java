@@ -63,7 +63,7 @@ public class CatalogService {
                     var all = byProduct.get(p.getId());
                     var v = all.stream().filter(x -> x.getStock() > 0).findFirst().orElse(all.getFirst());
                     return new ProductCard(p.getHandle(), p.getTitle(), firstImage.get(p.getId()),
-                            v.getPrice(), v.getMrp(), v.discountPercent(), v.getStock() > 0, v.getId(), all.size());
+                            v.getPrice(), v.getMrp(), v.discountPercent(), v.getStock() > 0, v.getId(), all.size(), p.getBrand());
                 }).toList();
         return new ProductPage(cards, found.getNumber(), found.getTotalPages());
     }

@@ -33,7 +33,8 @@ export default function Hero({ slides }) {
         onKeyDown={(e) => { if (e.key === 'ArrowRight') go(i + 1); if (e.key === 'ArrowLeft') go(i - 1); }}>
         {slides.map((s) => (
           <div key={s.title} className={`promo-card ${s.tone}`}>
-            <p>{s.eyebrow}</p><h2>{s.title}</h2><a href={s.href}>{s.cta}</a>
+            <div className="copy"><p>{s.eyebrow}</p><h2>{s.title}</h2><a href={s.href}>{s.cta}</a></div>
+            {s.image && <img src={s.image} alt="" />}
           </div>
         ))}
       </div>

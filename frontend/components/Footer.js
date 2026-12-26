@@ -1,15 +1,25 @@
 import { Icon } from './Icons';
 
-export default function Footer() {
+export default function Footer({ categories = [], collections = [] }) {
   return (
-    <footer>
-      <div className="trust">
-        <div><Icon name="shield" size={22} /><b>Secure payments</b><span>Pay online or part now, rest on delivery</span></div>
-        <div><Icon name="box" size={22} /><b>Packed on video</b><span>Every parcel is packed with care</span></div>
-        <div><Icon name="truck" size={22} /><b>Courier or pickup</b><span>Free pickup from the shop</span></div>
+    <>
+      <div className="trustwrap">
+        <div className="trust">
+          <div><Icon name="shield" size={24} /><b>Secure payments</b><span>Pay in full, or part now and the rest on delivery</span></div>
+          <div><Icon name="box" size={24} /><b>Packed on video</b><span>Every parcel is packed with care</span></div>
+          <div><Icon name="truck" size={24} /><b>Courier or pickup</b><span>Free pickup from the shop</span></div>
+        </div>
       </div>
-      <p className="small muted">Returns are accepted only for items that arrive damaged, expired or not as shown. Please record an unboxing video when you open the parcel.</p>
-      <p className="small muted">© {new Date().getFullYear()} MyShop</p>
-    </footer>
+      <footer>
+        <div className="foot-in">
+          <div className="fcols">
+            <div><h4>MyShop</h4><p>Everyday home, kitchen, desk and accessories, sold directly by the shop.</p></div>
+            <div><h4>Shop</h4>{[...collections, ...categories].slice(0, 7).map((c) => <a key={c.handle} href={collections.includes(c) ? `/?collection=${c.handle}` : `/?category=${c.handle}`}>{c.name}</a>)}</div>
+            <div><h4>Help</h4><a href="/cart">Your cart</a><a href="/account">Sign in</a><p>Returns are accepted only for items that arrive damaged, expired or not as shown. Please record an unboxing video when you open the parcel.</p></div>
+          </div>
+          <p className="small copy">© {new Date().getFullYear()} MyShop. All rights reserved.</p>
+        </div>
+      </footer>
+    </>
   );
 }
