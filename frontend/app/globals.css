@@ -359,3 +359,37 @@ footer .copy{border-top:1px solid #ffffff22;padding-top:16px;color:#8d877d}
   .fcols>div:first-child,.fcols>div:last-child{grid-column:auto}
   .pills{top:66px}
 }
+
+/* ===== v4: seasonal banners, brands, floating products ===== */
+.promo-card{position:relative;overflow:hidden;background:none;color:#1c1c1c;min-height:216px;isolation:isolate}
+.promo-card>img.bg{position:absolute;inset:0;width:100%;height:100%;max-height:none;object-fit:cover;filter:none;z-index:-1;transition:transform 6s ease-out}
+.promo-card:hover>img.bg{transform:scale(1.05)}
+.promo-card .copy{z-index:1}
+.promo-card .note{font-size:.84rem;opacity:.8;margin-top:-4px}
+.promo-card a{background:var(--ink);color:#fff}
+.stack{display:flex;justify-content:center;align-items:flex-end;min-width:0}
+.stack img{width:96px;height:auto;margin-left:-34px;filter:drop-shadow(0 10px 10px #0000002b);animation:float 4.6s ease-in-out infinite}
+.stack img:first-child{margin-left:0;transform:rotate(-7deg)}
+.stack img:nth-child(2){animation-delay:-1.4s;z-index:1;width:112px}
+.stack img:nth-child(3){display:none;animation-delay:-2.6s;transform:rotate(7deg)}
+@keyframes float{0%,100%{translate:0 0}50%{translate:0 -8px}}
+.swap{display:inline-block;animation:swapin .45s both}
+@keyframes swapin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+.brands{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px 6px}
+.brands::-webkit-scrollbar{display:none}
+.brandchip{flex:none;padding:13px 20px;border:1px solid var(--line);border-radius:8px;background:#fff;font-weight:800;font-size:.84rem;letter-spacing:.04em;text-transform:uppercase;transition:background .15s,color .15s,transform .15s}
+.brandchip:hover{background:var(--ink);color:#fff;transform:translateY(-2px)}
+.cpic{background-size:cover;background-position:center;aspect-ratio:1/.8}
+.cpic img{width:62%;height:84%;filter:drop-shadow(0 8px 8px #00000024);animation:none;transition:transform .35s}
+.coll:hover .cpic img{transform:scale(1.1) rotate(-3deg)}
+@media(min-width:768px){
+  .promo-card{min-height:300px}
+  .stack img{width:150px;margin-left:-46px}.stack img:nth-child(2){width:180px}.stack img:nth-child(3){display:block}
+  .brands{margin:0;padding:2px 0 6px;flex-wrap:wrap}
+}
+@media(min-width:768px){
+  .promos{overflow-x:auto;gap:14px}
+  .promo-card{flex:0 0 calc(50% - 7px)}
+  .catnav{justify-content:safe center;gap:4px}
+}

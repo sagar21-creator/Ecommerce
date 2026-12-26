@@ -23,9 +23,15 @@ public class CatalogController {
     @GetMapping("/products")
     ProductPage products(@RequestParam(defaultValue = "") String q,
                          @RequestParam(defaultValue = "") String category,
+                         @RequestParam(defaultValue = "") String brand,
                          @RequestParam(defaultValue = "") String collection,
                          @RequestParam(defaultValue = "0") int page) {
-        return catalog.search(q, category, collection, page);
+        return catalog.search(q, category, brand, collection, page);
+    }
+
+    @GetMapping("/brands")
+    List<String> brands() {
+        return catalog.brands();
     }
 
     @GetMapping("/collections")

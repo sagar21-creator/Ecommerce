@@ -54,3 +54,9 @@ Status: step 5 adds checkout and orders. Online payment arrives in step 6, so or
 
 All of these are essential cookies. Analytics or advertising cookies would need a consent banner first.
 Security headers are set in `frontend/next.config.mjs`. A Content-Security-Policy is added with the payment step.
+
+## Sample catalogue (development only)
+
+`python3 tools/gen_sample.py` regenerates the placeholder products, season banners and illustrations
+(`frontend/public/sample`) and `backend/src/main/resources/db/sample/R__sample_data.sql`. Brand names are placeholders for
+realism. Replace them with your real, authorised stock before selling. The prod profile never loads this data.

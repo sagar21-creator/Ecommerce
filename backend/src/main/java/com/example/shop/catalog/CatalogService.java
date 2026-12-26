@@ -38,17 +38,22 @@ public class CatalogService {
 
     @Cacheable("categories")
     public List<CategoryDto> categories() {
-        return categories.findAll(Sort.by("id")).stream()
+        return categories.withActiveProducts().stream()
                 .map(c -> new CategoryDto(c.getName(), c.getHandle()))
                 .collect(Collectors.toCollection(ArrayList::new));
     }
 
-    public ProductPage search(String q, String category, String collection, int page) {
+    @Cacheable("brands")
+    public List<String> brands() {
+        return new ArrayList<>(products.brands());
+    }
+
+    public ProductPage search(String q, String category, String brand, String collection, int page) {
         var pageable = PageRequest.of(Math.max(page, 0), PAGE_SIZE, Sort.by("id"));
         var inCollection = !collection.isBlank();
         // Hibernate dislikes an empty IN list, so a collection with no products gets an id that cannot exist
         var memberIds = inCollection ? collections.productIds(collection) : List.<Long>of();
-        var found = products.search(q.strip(), category, inCollection,
+        var found = products.search(q.strip(), category, brand, inCollection,
                 memberIds.isEmpty() ? List.of(-1L) : memberIds, pageable);
         var ids = found.map(Product::getId).getContent();
         // Two queries for the whole page, instead of two per product
