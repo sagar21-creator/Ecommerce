@@ -17,7 +17,7 @@ export default function BottomNav() {
     <nav className="bottom" aria-label="Main">
       {items.map(([href, label, icon, on]) => (
         <a key={label} href={href} className={on ? 'on' : ''} aria-current={on ? 'page' : undefined}>
-          <span className="ico"><Icon name={icon} size={22} />{label === 'Cart' && n > 0 && <b className="badge">{n}</b>}</span>
+          <span className="ico"><Icon name={icon} size={22} />{label === 'Cart' && n > 0 && <b key={n} className="badge">{n}</b>}</span>
           {label}
         </a>
       ))}

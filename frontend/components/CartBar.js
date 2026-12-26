@@ -10,7 +10,7 @@ export default function CartBar() {
   if (!cart || cart.itemCount === 0 || /^\/(cart|checkout|orders|account)/.test(path)) return null;
   return (
     <a href="/cart" className="cartbar">
-      <span><b>{cart.itemCount} {cart.itemCount === 1 ? 'item' : 'items'}</b><small>{rupees(cart.total)}</small></span>
+      <span><b key={cart.itemCount}>{cart.itemCount} {cart.itemCount === 1 ? 'item' : 'items'}</b><small>{rupees(cart.total)}</small></span>
       <span className="go">View cart ›</span>
     </a>
   );

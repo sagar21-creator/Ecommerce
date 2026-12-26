@@ -8,9 +8,11 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api")
 public class CatalogController {
     private final CatalogService catalog;
+    private final CollectionService collections;
 
-    public CatalogController(CatalogService catalog) {
+    public CatalogController(CatalogService catalog, CollectionService collections) {
         this.catalog = catalog;
+        this.collections = collections;
     }
 
     @GetMapping("/categories")
@@ -21,8 +23,14 @@ public class CatalogController {
     @GetMapping("/products")
     ProductPage products(@RequestParam(defaultValue = "") String q,
                          @RequestParam(defaultValue = "") String category,
+                         @RequestParam(defaultValue = "") String collection,
                          @RequestParam(defaultValue = "0") int page) {
-        return catalog.search(q, category, page);
+        return catalog.search(q, category, collection, page);
+    }
+
+    @GetMapping("/collections")
+    List<CollectionDto> collections() {
+        return collections.list();
     }
 
     @GetMapping("/products/{handle}")

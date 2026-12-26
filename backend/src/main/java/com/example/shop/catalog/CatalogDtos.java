@@ -11,6 +11,8 @@ public final class CatalogDtos {
 
     public record CategoryDto(String name, String handle) implements Serializable {}
 
+    public record CollectionDto(String name, String handle, String image) implements Serializable {}
+
     public record ProductCard(String handle, String title, String image,
                               BigDecimal price, BigDecimal mrp, int discountPercent, boolean inStock,
                               long variantId, int variantCount) {}

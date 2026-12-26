@@ -1,37 +1,57 @@
 import { api, rupees } from '../lib/api';
 import ProductCard from '../components/ProductCard';
+import Hero from '../components/Hero';
 import { Icon } from '../components/Icons';
 
 const ICONS = ['home', 'kitchen', 'desk', 'accessories'];
+const safe = (path) => api(path).then((r) => r || null).catch(() => null);
+
+function Rail({ title, href, items }) {
+  return (
+    <section className="sec">
+      <div className="sechead"><h2>{title}</h2>{href && <a href={href}>See all <Icon name="chevron" size={14} /></a>}</div>
+      <div className="rail">{items.map((p) => <ProductCard key={p.handle} p={p} />)}</div>
+    </section>
+  );
+}
 
 export default async function Home({ searchParams }) {
-  const { q = '', category = '', page = '0' } = await searchParams;
-  const query = new URLSearchParams({ q, category, page });
-  const [categories, products] = await Promise.all([api('/api/categories'), api(`/api/products?${query}`)]);
-  const link = (p) => `/?${new URLSearchParams({ q, category, page: p })}`;
+  const { q = '', category = '', collection = '', page = '0' } = await searchParams;
+  const query = new URLSearchParams({ q, category, collection, page });
+  const [categories, collections, products] = await Promise.all([
+    api('/api/categories'), safe('/api/collections').then((c) => c || []), api(`/api/products?${query}`),
+  ]);
+  const link = (p) => `/?${new URLSearchParams({ q, category, collection, page: p })}`;
 
   const items = products.items;
-  const browsing = !q && !category && products.page === 0;
-  const deals = [...items].filter((p) => p.inStock && p.discountPercent > 0).sort((a, b) => b.discountPercent - a.discountPercent).slice(0, 8);
+  const browsing = !q && !category && !collection && products.page === 0;
+
+  // Rails for the first two collections (only when browsing the front page)
+  const featured = browsing ? collections.slice(0, 2) : [];
+  const featuredItems = await Promise.all(featured.map((c) => safe(`/api/products?collection=${c.handle}`)));
+
+  const deals = items.filter((p) => p.inStock && p.discountPercent > 0).sort((a, b) => b.discountPercent - a.discountPercent).slice(0, 8);
   const cheap = items.filter((p) => p.inStock && Number(p.price) <= 499).slice(0, 8);
-  const heading = q ? `Results for "${q}"` : category ? categories.find((c) => c.handle === category)?.name || 'Products' : 'All products';
+  const heading = q ? `Results for "${q}"`
+    : collection ? collections.find((c) => c.handle === collection)?.name || 'Collection'
+    : category ? categories.find((c) => c.handle === category)?.name || 'Products' : 'All products';
+
+  const slides = [
+    { tone: 'p1', eyebrow: "Today's deals", title: deals[0] ? `Up to ${deals[0].discountPercent}% off` : 'Fresh arrivals', cta: 'Shop deals', href: '#deals' },
+    { tone: 'p2', eyebrow: 'Free delivery', title: 'On bigger orders', cta: 'Start shopping', href: '#all' },
+    { tone: 'p3', eyebrow: 'Collect from the shop', title: 'No delivery charge', cta: 'Order for pickup', href: '#all' },
+  ];
 
   return (
     <>
-      {browsing && (
-        <div className="promos" aria-label="Offers">
-          <div className="promo-card p1"><p>Today's deals</p><h2>{deals[0] ? `Up to ${deals[0].discountPercent}% off` : 'Fresh arrivals'}</h2><a href="#deals">Shop deals</a></div>
-          <div className="promo-card p2"><p>Free delivery</p><h2>On bigger orders</h2><a href="#all">Start shopping</a></div>
-          <div className="promo-card p3"><p>Collect from the shop</p><h2>No delivery charge</h2><a href="#all">Order for pickup</a></div>
-        </div>
-      )}
+      {browsing && <Hero slides={slides} />}
 
       <section id="categories" className="sec">
         {browsing ? (
           <>
             <h2>Shop by category</h2>
             <div className="cats">
-              {categories.map((c, i) => (
+              {categories.map((c) => (
                 <a key={c.handle} href={`/?category=${c.handle}`} className="cat">
                   <span className="tile"><Icon name={ICONS.includes(c.handle) ? c.handle : 'tag'} size={34} /></span>{c.name}
                 </a>
@@ -40,24 +60,32 @@ export default async function Home({ searchParams }) {
           </>
         ) : (
           <div className="pills">
-            <a href="/" className={category === '' && !q ? 'on' : ''}>All</a>
+            <a href="/" className={!category && !collection && !q ? 'on' : ''}>All</a>
             {categories.map((c) => <a key={c.handle} href={`/?category=${c.handle}`} className={category === c.handle ? 'on' : ''}>{c.name}</a>)}
+            {collections.map((c) => <a key={c.handle} href={`/?collection=${c.handle}`} className={`alt${collection === c.handle ? ' on' : ''}`}>{c.name}</a>)}
           </div>
         )}
       </section>
 
-      {browsing && deals.length >= 2 && (
-        <section id="deals" className="sec">
-          <h2>Best deals</h2>
-          <div className="rail">{deals.map((p) => <ProductCard key={p.handle} p={p} />)}</div>
-        </section>
-      )}
-      {browsing && cheap.length >= 2 && (
+      {browsing && collections.length > 0 && (
         <section className="sec">
-          <h2>Under {rupees(499)}</h2>
-          <div className="rail">{cheap.map((p) => <ProductCard key={p.handle} p={p} />)}</div>
+          <h2>Collections</h2>
+          <div className="colls">
+            {collections.map((c, i) => (
+              <a key={c.handle} href={`/?collection=${c.handle}`} className={`coll c${i % 4}`}>
+                <span className="cpic">{c.image && <img src={c.image} alt="" loading="lazy" />}</span>
+                <b>{c.name}</b>
+              </a>
+            ))}
+          </div>
         </section>
       )}
+
+      {browsing && deals.length >= 2 && <div id="deals"><Rail title="Best deals" items={deals} /></div>}
+      {featured.map((c, i) => featuredItems[i]?.items?.length >= 2 && (
+        <Rail key={c.handle} title={c.name} href={`/?collection=${c.handle}`} items={featuredItems[i].items} />
+      ))}
+      {browsing && cheap.length >= 2 && <Rail title={`Under ${rupees(499)}`} items={cheap} />}
 
       <section id="all" className="sec">
         <h2>{heading}</h2>

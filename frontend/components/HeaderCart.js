@@ -7,7 +7,8 @@ export default function HeaderCart() {
   const n = cart?.itemCount || 0;
   return (
     <a href="/cart" className="hcart" aria-label={`Cart, ${n} items`}>
-      <Icon name="bag" size={20} />Cart{n > 0 && <b className="badge">{n}</b>}
+      <span className="ico"><Icon name="bag" size={24} />{n > 0 && <b key={n} className="badge">{n}</b>}</span>
+      <span className="hlabel">Cart</span>
     </a>
   );
 }

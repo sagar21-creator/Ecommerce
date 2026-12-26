@@ -11,7 +11,7 @@ export default function QuickAdd({ variantId, inStock, variantCount, handle }) {
   return (
     <div className="stepper" role="group" aria-label="Quantity">
       <button aria-label="Remove one" disabled={busy} onClick={() => setQty(variantId, q - 1)}>−</button>
-      <span aria-live="polite">{q}</span>
+      <span key={q} className="q" aria-live="polite">{q}</span>
       <button aria-label="Add one" disabled={busy || q >= 10} onClick={() => setQty(variantId, q + 1)}>+</button>
     </div>
   );

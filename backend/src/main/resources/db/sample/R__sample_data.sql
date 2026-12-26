@@ -51,3 +51,20 @@ from (values
 ) v(handle, url, alt)
 join product p on p.handle = v.handle
 where not exists (select 1 from product_image i where i.product_id = p.id);
+
+-- Sample collections
+insert into collection(name, handle) values
+ ('New arrivals','new-arrivals'),('Best sellers','best-sellers'),('Gift ideas','gift-ideas'),('Back to desk','back-to-desk')
+on conflict (handle) do nothing;
+
+insert into collection_product(collection_id, product_id, position)
+select c.id, p.id, v.pos
+from (values
+ ('new-arrivals','desk-organiser',0),('new-arrivals','canvas-tote-bag',1),('new-arrivals','spiral-notebook-pack',2),
+ ('best-sellers','steel-water-bottle',0),('best-sellers','spice-jar-set',1),('best-sellers','foldable-storage-box',2),
+ ('gift-ideas','canvas-tote-bag',0),('gift-ideas','steel-water-bottle',1),('gift-ideas','spiral-notebook-pack',2),
+ ('back-to-desk','desk-organiser',0),('back-to-desk','spiral-notebook-pack',1)
+) v(col, prod, pos)
+join collection c on c.handle = v.col
+join product p on p.handle = v.prod
+on conflict do nothing;

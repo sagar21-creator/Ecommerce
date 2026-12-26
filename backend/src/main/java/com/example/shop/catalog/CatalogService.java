@@ -23,14 +23,17 @@ public class CatalogService {
     private final ProductImageRepository images;
     private final CategoryRepository categories;
     private final JsonMapper json;
+    private final CollectionService collections;
 
     public CatalogService(ProductRepository products, VariantRepository variants,
-                          ProductImageRepository images, CategoryRepository categories, JsonMapper json) {
+                          ProductImageRepository images, CategoryRepository categories, JsonMapper json,
+                          CollectionService collections) {
         this.products = products;
         this.variants = variants;
         this.images = images;
         this.categories = categories;
         this.json = json;
+        this.collections = collections;
     }
 
     @Cacheable("categories")
@@ -40,9 +43,13 @@ public class CatalogService {
                 .collect(Collectors.toCollection(ArrayList::new));
     }
 
-    public ProductPage search(String q, String category, int page) {
+    public ProductPage search(String q, String category, String collection, int page) {
         var pageable = PageRequest.of(Math.max(page, 0), PAGE_SIZE, Sort.by("id"));
-        var found = products.search(q.strip(), category, pageable);
+        var inCollection = !collection.isBlank();
+        // Hibernate dislikes an empty IN list, so a collection with no products gets an id that cannot exist
+        var memberIds = inCollection ? collections.productIds(collection) : List.<Long>of();
+        var found = products.search(q.strip(), category, inCollection,
+                memberIds.isEmpty() ? List.of(-1L) : memberIds, pageable);
         var ids = found.map(Product::getId).getContent();
         // Two queries for the whole page, instead of two per product
         var byProduct = variants.findByProductIdInAndActiveTrueOrderByPrice(ids).stream()
