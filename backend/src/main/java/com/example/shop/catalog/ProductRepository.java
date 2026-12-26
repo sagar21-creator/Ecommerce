@@ -12,8 +12,11 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
         where p.status = 'ACTIVE'
           and (:category = '' or p.category.handle = :category)
           and p.title ilike concat('%', :q, '%')
+          and (:inCollection = false or p.id in :ids)
         """)
-    Page<Product> search(@Param("q") String q, @Param("category") String category, Pageable pageable);
+    Page<Product> search(@Param("q") String q, @Param("category") String category,
+                         @Param("inCollection") boolean inCollection, @Param("ids") java.util.Collection<Long> ids,
+                         Pageable pageable);
 
     @EntityGraph(attributePaths = "category")
     @Query("select p from Product p where p.handle = :handle and p.status = 'ACTIVE'")
