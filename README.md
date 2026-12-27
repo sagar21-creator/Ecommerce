@@ -76,3 +76,7 @@ Open `/admin`. It needs a password account with the OWNER or STAFF role (Google 
 There is deliberately no screen or setting that grants the owner role, so nobody can promote themselves.
 Product pictures uploaded in the admin are stored in `backend/uploads` (set `UPLOAD_DIR` to change it). Before going live,
 move them to object storage such as Cloudflare R2 so they survive a redeploy.
+
+## Emails (development)
+`docker compose up -d` also starts **Mailpit**. Every email the shop sends (order confirmed, shipped, password reset, verify email) is caught there. Open http://localhost:8025 (in Codespaces, forward port 8025).
+For real customers set `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASSWORD`, `MAIL_AUTH=true`, `MAIL_STARTTLS=true`, `MAIL_FROM` and `SUPPORT_EMAIL` with a provider such as Brevo, Amazon SES or Zoho. Use a sending domain with SPF and DKIM set up, or mail goes to spam.

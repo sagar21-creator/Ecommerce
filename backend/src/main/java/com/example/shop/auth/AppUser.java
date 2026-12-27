@@ -45,6 +45,11 @@ public class AppUser {
         return wasUnverified;
     }
 
+    public void changePassword(String hash) { this.passwordHash = hash; this.emailVerified = true; }
+    public void markVerified() { this.emailVerified = true; }
+
+    public Long getId() { return id; }
+    public boolean isEmailVerified() { return emailVerified; }
     public String getName() { return name; }
     public String getEmail() { return email; }
     public String getPasswordHash() { return passwordHash; }

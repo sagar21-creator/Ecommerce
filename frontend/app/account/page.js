@@ -63,6 +63,7 @@ export default function Account() {
       <div className="auth">
         <h1>Hello, {me.name}</h1>
         <p className="muted">{me.email}</p>
+        {me.role !== 'CUSTOMER' && <p><a href="/admin">Open admin panel</a></p>}
         <button onClick={logout}>Sign out</button>
       </div>
     );
@@ -81,6 +82,7 @@ export default function Account() {
         <button disabled={busy}>{register ? 'Create account' : 'Sign in'}</button>
       </form>
       <p role="alert">{message}</p>
+      {!register && <p><a href="/account/forgot">Forgot password?</a></p>}
       <button className="link" onClick={() => { setMode(register ? 'login' : 'register'); setMessage(''); }}>
         {register ? 'I already have an account' : 'Create a new account'}
       </button>

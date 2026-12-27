@@ -20,11 +20,17 @@ public class AuthController {
 
     public record Me(String name, String email, String role) {}
 
+    public record EmailOnly(@NotBlank @Email @Size(max = 254) String email) {}
+    public record TokenOnly(@NotBlank @Size(max = 100) String token) {}
+    public record NewPassword(@NotBlank @Size(max = 100) String token, @NotNull @Size(min = 8, max = 72) String password) {}
+
     private final AccountService accounts;
+    private final EmailTokenService tokens;
     private final boolean google;
 
-    public AuthController(AccountService accounts, ObjectProvider<ClientRegistrationRepository> registrations) {
+    public AuthController(AccountService accounts, EmailTokenService tokens, ObjectProvider<ClientRegistrationRepository> registrations) {
         this.accounts = accounts;
+        this.tokens = tokens;
         this.google = registrations.getIfAvailable() != null;
     }
 
@@ -32,6 +38,25 @@ public class AuthController {
     @ResponseStatus(HttpStatus.CREATED)
     void register(@Valid @RequestBody RegisterRequest r) {
         accounts.register(r.name(), r.email(), r.password());
+        tokens.sendVerification(r.email().strip().toLowerCase(java.util.Locale.ROOT));
+    }
+
+    @PostMapping("/forgot")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    void forgot(@Valid @RequestBody EmailOnly r) {
+        tokens.sendReset(r.email());
+    }
+
+    @PostMapping("/reset")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void reset(@Valid @RequestBody NewPassword r) {
+        tokens.reset(r.token(), r.password());
+    }
+
+    @PostMapping("/verify")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void verify(@Valid @RequestBody TokenOnly r) {
+        tokens.verify(r.token());
     }
 
     @GetMapping("/me")
