@@ -33,8 +33,10 @@ public class SecurityConfig {
         http
             .authorizeHttpRequests(a -> a
                 .requestMatchers("/api/auth/me").authenticated()
+                .requestMatchers("/api/admin/**").hasAnyRole("OWNER", "STAFF")
                 .requestMatchers("/api/auth/**", "/api/cart/**", "/api/checkout/**", "/api/orders/**", "/actuator/health", "/error").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/categories", "/api/collections", "/api/brands", "/api/products", "/api/products/*").permitAll()
+                .requestMatchers(HttpMethod.GET, "/uploads/**").permitAll()
                 .anyRequest().authenticated())
             .csrf(csrf -> {
                 csrf.spa();

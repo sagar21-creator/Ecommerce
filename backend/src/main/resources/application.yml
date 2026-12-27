@@ -1,4 +1,8 @@
 spring:
+  servlet:
+    multipart:
+      max-file-size: 3MB
+      max-request-size: 4MB
   flyway:
     locations: classpath:db/migration,classpath:db/sample
   cache:
@@ -29,6 +33,7 @@ management:
       exposure:
         include: health
 app:
+  upload-dir: ${UPLOAD_DIR:uploads}   # product pictures (move to object storage before going live)
   url: ${APP_URL:http://localhost:3000}   # public address of the website
   order-secret: ${ORDER_SECRET:dev-only-secret-change-me}   # signs guest order links
 shop:
