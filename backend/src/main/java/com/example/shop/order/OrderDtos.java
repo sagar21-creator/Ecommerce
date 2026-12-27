@@ -25,17 +25,22 @@ public final class OrderDtos {
     public record Options(OrderPricing.Totals totals, OrderPricing.CodOffer cod,
                           List<String> allowedStates, String pickupAddress) {}
 
-    public record Item(String title, String sku, BigDecimal unitPrice, BigDecimal mrp, int quantity) {}
+    public record Item(long id, String title, String sku, BigDecimal unitPrice, BigDecimal mrp, int quantity, int returnable) {}
+
+    public record ReturnInfo(String title, int quantity, String reason, String status, String adminNote, OffsetDateTime createdAt) {}
 
     public record OrderView(String orderNo, String status, DeliveryType delivery, String contactName,
                             Map<String, Object> address, List<Item> items, BigDecimal subtotal, BigDecimal discount,
                             BigDecimal shippingFee, BigDecimal total, BigDecimal payNow, BigDecimal payOnDelivery,
                             String pickupCode, String pickupAddress, OffsetDateTime createdAt,
+                            String courier, String trackingNo, String trackingUrl,
+                            boolean canReturn, OffsetDateTime returnDeadline, List<ReturnInfo> returns,
                             String accessToken) {
         /** The access token is sent only once, when the order is placed. */
         public OrderView withToken(String token) {
             return new OrderView(orderNo, status, delivery, contactName, address, items, subtotal, discount,
-                    shippingFee, total, payNow, payOnDelivery, pickupCode, pickupAddress, createdAt, token);
+                    shippingFee, total, payNow, payOnDelivery, pickupCode, pickupAddress, createdAt,
+                    courier, trackingNo, trackingUrl, canReturn, returnDeadline, returns, token);
         }
     }
 }

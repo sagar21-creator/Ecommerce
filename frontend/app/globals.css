@@ -393,3 +393,11 @@ footer .copy{border-top:1px solid #ffffff22;padding-top:16px;color:#8d877d}
   .promo-card{flex:0 0 calc(50% - 7px)}
   .catnav{justify-content:safe center;gap:4px}
 }
+
+/* returns form */
+.retform{display:grid;gap:12px}
+.retitem{display:grid;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.retopts{display:flex;gap:8px;flex-wrap:wrap}
+.retopts select,.retform textarea{border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit;background:#fff}
+.retform textarea{width:100%}
+.retfile{display:grid;gap:6px;font-weight:600;font-size:.9rem}

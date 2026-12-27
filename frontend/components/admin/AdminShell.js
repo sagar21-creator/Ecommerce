@@ -2,7 +2,8 @@
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 
-const LINKS = [['/admin', 'Dashboard'], ['/admin/orders', 'Orders'], ['/admin/products', 'Products'], ['/admin/collections', 'Collections'], ['/admin/coupons', 'Coupons']];
+const LINKS = [['/admin', 'Dashboard'], ['/admin/orders', 'Orders'],
+  ['/admin/returns', 'Returns'], ['/admin/products', 'Products'], ['/admin/collections', 'Collections'], ['/admin/coupons', 'Coupons']];
 
 export default function AdminShell({ children }) {
   const [me, setMe] = useState(undefined);

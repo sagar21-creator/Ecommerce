@@ -3,6 +3,8 @@ package com.example.shop.order;
 import com.example.shop.ShopProperties;
 import com.example.shop.cart.CartService;
 import com.example.shop.common.ResourceNotFoundException;
+import com.example.shop.notify.TrackingLinks;
+import com.example.shop.notify.TrackingProperties;
 import com.example.shop.order.OrderDtos.*;
 import java.math.BigDecimal;
 import java.security.SecureRandom;
@@ -30,9 +32,15 @@ public class OrderService {
     private final ShopProperties shop;
     private final JsonMapper json;
     private final String secret;
+    private final TrackingProperties tracking;
+    private final int returnWindowDays;
 
     public OrderService(JdbcClient jdbc, CartService carts, ShopProperties shop, JsonMapper json,
-                        @Value("${app.order-secret}") String secret) {
+                        TrackingProperties tracking,
+                        @Value("${app.order-secret}") String secret,
+                        @Value("${app.return-window-days:3}") int returnWindowDays) {
+        this.tracking = tracking;
+        this.returnWindowDays = returnWindowDays;
         this.secret = secret;
         this.jdbc = jdbc;
         this.carts = carts;
@@ -180,7 +188,7 @@ public class OrderService {
     public java.util.Optional<OrderView> view(String orderNo, Long userId, String token) {
         var row = jdbc.sql("""
                 select id, user_id, contact_email, contact_name, status, delivery_type, shipping_address::text as addr,
-                       subtotal, discount, shipping_fee, total, cod_amount, pickup_code, created_at
+                       subtotal, discount, shipping_fee, total, cod_amount, pickup_code, created_at, delivered_at
                 from orders where order_no = :n
                 """).param("n", orderNo).query((rs, i) -> Map.<String, Object>ofEntries(
                 Map.entry("id", rs.getLong("id")),
@@ -196,28 +204,49 @@ public class OrderService {
                 Map.entry("total", rs.getBigDecimal("total")),
                 Map.entry("cod", rs.getBigDecimal("cod_amount")),
                 Map.entry("pc", rs.getString("pickup_code") == null ? "" : rs.getString("pickup_code")),
-                Map.entry("created", rs.getObject("created_at", OffsetDateTime.class)))).optional();
+                Map.entry("created", rs.getObject("created_at", OffsetDateTime.class)),
+                Map.entry("deliveredAt", java.util.Optional.ofNullable(rs.getObject("delivered_at", OffsetDateTime.class))))).optional();
         if (row.isEmpty()) return java.util.Optional.empty();
         var o = row.get();
         boolean owner = userId != null && userId.equals(o.get("owner"));
         boolean hasToken = OrderTokens.matches(secret, orderNo, token);
         if (!owner && !hasToken) return java.util.Optional.empty();
 
-        var items = jdbc.sql("select title, sku, unit_price, mrp, quantity from order_item where order_id = :id order by id")
-                .param("id", o.get("id")).query((rs, i) -> new Item(rs.getString("title"), rs.getString("sku"),
-                        rs.getBigDecimal("unit_price"), rs.getBigDecimal("mrp"), rs.getInt("quantity"))).list();
+        var items = jdbc.sql("""
+                select i.id, i.title, i.sku, i.unit_price, i.mrp, i.quantity,
+                       i.quantity - coalesce((select sum(r.quantity) from return_request r
+                                               where r.order_item_id = i.id and r.status <> 'REJECTED'), 0) as returnable
+                  from order_item i where i.order_id = :id order by i.id
+                """).param("id", o.get("id")).query((rs, i) -> new Item(rs.getLong("id"), rs.getString("title"), rs.getString("sku"),
+                        rs.getBigDecimal("unit_price"), rs.getBigDecimal("mrp"), rs.getInt("quantity"), rs.getInt("returnable"))).list();
+        var ship = jdbc.sql("select courier, tracking_no from shipment where order_id = :id order by id desc limit 1")
+                .param("id", o.get("id")).query((rs, i) -> new String[] {rs.getString(1), rs.getString(2)}).optional().orElse(null);
+        var returns = jdbc.sql("""
+                select i.title, r.quantity, r.reason, r.status, r.admin_note, r.created_at
+                  from return_request r join order_item i on i.id = r.order_item_id
+                 where i.order_id = :id order by r.id
+                """).param("id", o.get("id")).query((rs, i) -> new ReturnInfo(rs.getString(1), rs.getInt(2), rs.getString(3),
+                        rs.getString(4), rs.getString(5), rs.getObject(6, OffsetDateTime.class))).list();
         var status = (String) o.get("status");
         var delivery = DeliveryType.valueOf((String) o.get("delivery"));
         var total = (BigDecimal) o.get("total");
         var cod = (BigDecimal) o.get("cod");
         boolean showPickup = delivery == DeliveryType.PICKUP;
+        @SuppressWarnings("unchecked")
+        var deliveredAt = ((java.util.Optional<OffsetDateTime>) o.get("deliveredAt")).orElse(null);
+        var deadline = deliveredAt == null ? null : deliveredAt.plusDays(returnWindowDays);
+        boolean canReturn = status.equals("DELIVERED") && deadline != null && OffsetDateTime.now().isBefore(deadline)
+                && items.stream().anyMatch(it -> it.returnable() > 0);
         boolean paid = !status.equals("PENDING_PAYMENT") && !status.equals("CANCELLED");
         return java.util.Optional.of(new OrderView(orderNo, status, delivery, (String) o.get("name"),
                 json.readValue((String) o.get("addr"), new TypeReference<Map<String, Object>>() {}), items,
                 (BigDecimal) o.get("subtotal"), (BigDecimal) o.get("discount"), (BigDecimal) o.get("ship"),
                 total, total.subtract(cod), cod,
                 showPickup && paid ? (String) o.get("pc") : null,
-                showPickup ? shop.pickup().address() : null, (OffsetDateTime) o.get("created"), null));
+                showPickup ? shop.pickup().address() : null, (OffsetDateTime) o.get("created"),
+                ship == null ? null : ship[0], ship == null ? null : ship[1],
+                ship == null ? null : TrackingLinks.url(tracking.urls(), ship[0], ship[1]),
+                canReturn, deadline, returns, null));
     }
 
     public OrderView require(String orderNo, Long userId, String token) {

@@ -1,0 +1,95 @@
+package com.example.shop.returns;
+
+import java.math.BigDecimal;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Set;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
+
+/** Staff decide on return requests. Refunds are recorded here and paid back by hand until online payments are connected. */
+@Service
+public class AdminReturnService {
+    public record Row(long id, String orderNo, String customer, String email, String phone, String title, int quantity,
+                      String reason, String status, String note, String adminNote, List<String> evidence,
+                      boolean restock, BigDecimal refundAmount, OffsetDateTime createdAt) {}
+    public record Decision(String status, String adminNote, boolean restock, BigDecimal refundAmount) {}
+
+    private static final Set<String> NEXT = Set.of("APPROVED", "REJECTED", "REFUNDED");
+    private final JdbcClient jdbc;
+    private final JsonMapper json;
+    private final ApplicationEventPublisher events;
+
+    public AdminReturnService(JdbcClient jdbc, JsonMapper json, ApplicationEventPublisher events) {
+        this.jdbc = jdbc;
+        this.json = json;
+        this.events = events;
+    }
+
+    private static final String SQL = """
+            select r.id, o.order_no, o.contact_name, o.contact_email, o.contact_phone, i.title, r.quantity, r.reason, r.status,
+                   r.note, r.admin_note, r.evidence_urls::text, r.restock, r.refund_amount, r.created_at
+              from return_request r join order_item i on i.id = r.order_item_id join orders o on o.id = r.order_id
+            """;
+
+    private Row row(java.sql.ResultSet rs) throws java.sql.SQLException {
+        return new Row(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5), rs.getString(6),
+                rs.getInt(7), rs.getString(8), rs.getString(9), rs.getString(10), rs.getString(11),
+                json.readValue(rs.getString(12), new TypeReference<List<String>>() {}), rs.getBoolean(13),
+                rs.getBigDecimal(14), rs.getObject(15, OffsetDateTime.class));
+    }
+
+    @Transactional(readOnly = true)
+    public List<Row> list(String status) {
+        var s = status == null || status.isBlank() ? "" : status;
+        return jdbc.sql(SQL + " where (:s = '' or r.status = :s) order by (r.status = 'OPEN') desc, r.created_at desc limit 200")
+                .param("s", s).query((rs, n) -> row(rs)).list();
+    }
+
+    @Transactional
+    public Row decide(long id, Decision d) {
+        if (!NEXT.contains(d.status())) throw bad("Choose approve, reject or refunded");
+        var cur = jdbc.sql("select r.status, r.quantity, i.variant_id, i.unit_price, i.title, o.order_no, r.restock from return_request r " +
+                        "join order_item i on i.id = r.order_item_id join orders o on o.id = r.order_id where r.id = :id for update of r")
+                .param("id", id).query((rs, n) -> new Object[] {rs.getString(1), rs.getInt(2), rs.getLong(3), rs.getBigDecimal(4),
+                        rs.getString(5), rs.getString(6), rs.getBoolean(7)}).optional()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        var from = (String) cur[0];
+        int qty = (Integer) cur[1];
+        var unit = (BigDecimal) cur[3];
+        boolean allowed = switch (from) {
+            case "OPEN" -> true;
+            case "APPROVED" -> d.status().equals("REFUNDED") || d.status().equals("REJECTED");
+            default -> false;
+        };
+        if (!allowed) throw bad("This request is already " + from.toLowerCase());
+        var note = d.adminNote() == null ? null : d.adminNote().strip();
+        if (note != null && note.length() > 500) throw bad("Note is too long");
+        BigDecimal refund = null;
+        if (d.status().equals("REFUNDED")) {
+            refund = d.refundAmount() != null ? d.refundAmount() : unit.multiply(BigDecimal.valueOf(qty));
+            if (refund.signum() <= 0 || refund.compareTo(unit.multiply(BigDecimal.valueOf(qty))) > 0) {
+                throw bad("Refund must be more than 0 and at most " + unit.multiply(BigDecimal.valueOf(qty)));
+            }
+        }
+        boolean restock = d.restock() && !(Boolean) cur[6] && !d.status().equals("REJECTED");
+        jdbc.sql("""
+                update return_request set status = :s, admin_note = coalesce(:n, admin_note), refund_amount = coalesce(:ra, refund_amount),
+                       restock = restock or :rs, resolved_at = case when :s = 'APPROVED' then null else now() end where id = :id
+                """).param("s", d.status()).param("n", note).param("ra", refund).param("rs", restock).param("id", id).update();
+        if (restock) {
+            jdbc.sql("update variant set stock = stock + :q where id = :v").param("q", qty).param("v", cur[2]).update();
+            jdbc.sql("insert into stock_movement(variant_id, quantity, reason) values (:v, :q, 'RETURN')").param("v", cur[2]).param("q", qty).update();
+        }
+        events.publishEvent(new ReturnEvents.Decided((String) cur[5], (String) cur[4], d.status(), note));
+        return jdbc.sql(SQL + " where r.id = :id").param("id", id).query((rs, n) -> row(rs)).single();
+    }
+
+    private static ResponseStatusException bad(String m) { return new ResponseStatusException(HttpStatus.BAD_REQUEST, m); }
+}

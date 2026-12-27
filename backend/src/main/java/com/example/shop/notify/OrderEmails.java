@@ -3,6 +3,7 @@ package com.example.shop.notify;
 import com.example.shop.ShopProperties;
 import com.example.shop.admin.OrderStatusChanged;
 import com.example.shop.order.OrderTokens;
+import com.example.shop.returns.ReturnEvents;
 import java.math.BigDecimal;
 import java.util.List;
 import org.slf4j.Logger;
@@ -41,6 +42,33 @@ public class OrderEmails {
 
     String link(String orderNo) {
         return appUrl + "/orders/" + orderNo + "?t=" + OrderTokens.sign(secret, orderNo);
+    }
+
+    private record Who(String name, String email) {}
+
+    private Who who(String orderNo) {
+        return jdbc.sql("select contact_name, contact_email from orders where order_no = :n").param("n", orderNo)
+                .query((rs, i) -> new Who(rs.getString(1), rs.getString(2))).optional().orElse(null);
+    }
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+    public void onReturnRequested(ReturnEvents.Requested e) {
+        try {
+            var w = who(e.orderNo());
+            if (w != null) mailer.send(w.email(), EmailTemplates.returnReceived(w.name(), e.orderNo(), link(e.orderNo()), support));
+        } catch (Exception ex) {
+            log.warn("Return email for {} failed: {}", e.orderNo(), ex.getMessage());
+        }
+    }
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+    public void onReturnDecided(ReturnEvents.Decided e) {
+        try {
+            var w = who(e.orderNo());
+            if (w != null) mailer.send(w.email(), EmailTemplates.returnDecision(w.name(), e.orderNo(), e.itemTitle(), e.decision(), e.adminNote(), link(e.orderNo()), support));
+        } catch (Exception ex) {
+            log.warn("Return email for {} failed: {}", e.orderNo(), ex.getMessage());
+        }
     }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)

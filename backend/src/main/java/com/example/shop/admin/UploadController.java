@@ -27,6 +27,7 @@ public class UploadController {
 
     @PostMapping("/uploads")
     Map<String, String> upload(@RequestParam("file") MultipartFile file) throws IOException {
+        if (file.getSize() > 3L * 1024 * 1024) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Picture is too large. Keep it under 3 MB");
         var bytes = file.getBytes();
         var ext = sniff(bytes);
         if (ext == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only JPG, PNG or WebP pictures are accepted");

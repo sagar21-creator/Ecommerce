@@ -123,6 +123,7 @@ public class AdminOrderService {
                     .param("id", o.id()).param("c", c.courier().strip()).param("t", c.trackingNo().strip()).update();
         }
         if ("DELIVERED".equals(to)) {
+            jdbc.sql("update orders set delivered_at = now() where id = :id").param("id", o.id()).update();
             jdbc.sql("update shipment set status = 'DELIVERED', delivered_at = now() where order_id = :id").param("id", o.id()).update();
         }
         events.publishEvent(new OrderStatusChanged(orderNo, o.status(), to));

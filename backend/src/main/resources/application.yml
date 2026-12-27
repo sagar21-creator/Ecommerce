@@ -9,8 +9,8 @@ spring:
       mail.smtp.starttls.enable: ${MAIL_STARTTLS:false}
   servlet:
     multipart:
-      max-file-size: 3MB
-      max-request-size: 4MB
+      max-file-size: 40MB   # return videos; pictures are limited to 3-5 MB in code
+      max-request-size: 42MB
   flyway:
     locations: classpath:db/migration,classpath:db/sample
   cache:
@@ -44,6 +44,7 @@ management:
     mail:
       enabled: false   # a mail outage must not mark the shop as down
 app:
+  private-dir: ${PRIVATE_DIR:private}
   mail-from: ${MAIL_FROM:MyShop <orders@localhost>}
   support-email: ${SUPPORT_EMAIL:}
   return-window-days: 3
