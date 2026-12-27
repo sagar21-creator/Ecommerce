@@ -42,3 +42,6 @@ body:has(.admin) main{max-width:none;padding:0}
 .a-img input{flex:1}
 .a-two{display:grid;gap:12px}
 @media(min-width:760px){.a-stats{grid-template-columns:repeat(4,minmax(0,1fr))}.a-row{grid-template-columns:repeat(3,minmax(0,1fr))}.a-two{grid-template-columns:1.4fr 1fr}.a-body{padding:24px}}
+
+.slip{max-width:720px;margin:auto;background:#fff;padding:20px}.slipcod{border:2px solid #000;padding:8px;font-weight:700}
+@media print{.a-nav,.noprint{display:none!important}.admin,.a-body,.slip{background:#fff!important;padding:0!important;max-width:none}}

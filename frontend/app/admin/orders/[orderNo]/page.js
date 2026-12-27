@@ -31,7 +31,7 @@ export default function OrderPage({ params }) {
   const a = o.address;
   return (
     <>
-      <div className="a-head"><h1>{o.row.orderNo}</h1><span className={`pill ${o.row.status}`}>{STATUS_LABEL[o.row.status]}</span></div>
+      <div className="a-head"><h1>{o.row.orderNo}</h1><span><a className="a-btn light small" href={`/admin/orders/${orderNo}/slip`}>Packing slip</a> <span className={`pill ${o.row.status}`}>{STATUS_LABEL[o.row.status]}</span></span></div>
       {error && <p className="a-error" role="alert">{error}</p>}
       <div className="a-two">
         <div className="a-card">
