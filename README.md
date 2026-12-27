@@ -80,3 +80,13 @@ move them to object storage such as Cloudflare R2 so they survive a redeploy.
 ## Emails (development)
 `docker compose up -d` also starts **Mailpit**. Every email the shop sends (order confirmed, shipped, password reset, verify email) is caught there. Open http://localhost:8025 (in Codespaces, forward port 8025).
 For real customers set `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASSWORD`, `MAIL_AUTH=true`, `MAIL_STARTTLS=true`, `MAIL_FROM` and `SUPPORT_EMAIL` with a provider such as Brevo, Amazon SES or Zoho. Use a sending domain with SPF and DKIM set up, or mail goes to spam.
+
+## Before you go live: public details and SEO
+Set these environment variables for the **frontend** when you deploy:
+`SITE_URL` (for example https://yourshop.in), `SHOP_NAME`, `SHOP_EMAIL`, `SHOP_PHONE`, `SHOP_ADDRESS`, `GRIEVANCE_OFFICER`.
+They appear in the policy pages (`/policies/terms`, `privacy`, `returns`, `shipping`, `contact`, `grievance`), the sitemap and the product feed. Until you set them, the pages show "[add your ...]". Have a lawyer or CA read the policy text in `frontend/lib/policies.js` before you sell.
+
+- Sitemap: `/sitemap.xml`. Robots: `/robots.txt`. Submit the sitemap in Google Search Console.
+- Google Merchant Center feed: `/feed/google`. Add it under Products, Feeds. Products without a GTIN are marked `identifier_exists: no`.
+- Each product page has structured data (schema.org Product) for Google.
+- Changing a product's handle in the admin saves the old link, which then redirects to the new one.

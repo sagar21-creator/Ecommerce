@@ -20,7 +20,7 @@ public final class CatalogDtos {
     public record ProductPage(List<ProductCard> items, int page, int totalPages) {}
 
     public record VariantDto(Long id, String sku, Map<String, String> options,
-                             BigDecimal price, BigDecimal mrp, int discountPercent, boolean inStock) {}
+                             BigDecimal price, BigDecimal mrp, int discountPercent, boolean inStock, String gtin) {}
 
     public record ProductDetail(String handle, String title, String description, String brand, CategoryDto category,
                                 List<String> features, Map<String, String> specifications,

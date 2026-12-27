@@ -401,3 +401,6 @@ footer .copy{border-top:1px solid #ffffff22;padding-top:16px;color:#8d877d}
 .retopts select,.retform textarea{border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit;background:#fff}
 .retform textarea{width:100%}
 .retfile{display:grid;gap:6px;font-weight:600;font-size:.9rem}
+
+/* policy pages */
+.policypage{max-width:720px;margin:auto;padding:8px 0 30px}.policypage h2{font-size:1.05rem;margin:22px 0 4px}.policypage p{line-height:1.65}

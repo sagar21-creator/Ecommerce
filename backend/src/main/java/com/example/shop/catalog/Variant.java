@@ -11,6 +11,7 @@ public class Variant {
     private Long id;
     private Long productId;
     private String sku;
+    private String gtin;
     private BigDecimal mrp;
     private BigDecimal price;
     private int stock;
@@ -26,6 +27,7 @@ public class Variant {
     public Long getId() { return id; }
     public Long getProductId() { return productId; }
     public String getSku() { return sku; }
+    public String getGtin() { return gtin; }
     public BigDecimal getMrp() { return mrp; }
     public BigDecimal getPrice() { return price; }
     public int getStock() { return stock; }

@@ -79,7 +79,7 @@ public class CatalogService {
         var ids = List.of(p.getId());
         var options = variants.findByProductIdInAndActiveTrueOrderByPrice(ids).stream()
                 .map(v -> new VariantDto(v.getId(), v.getSku(), map(v.getOptionsJson()),
-                        v.getPrice(), v.getMrp(), v.discountPercent(), v.getStock() > 0))
+                        v.getPrice(), v.getMrp(), v.discountPercent(), v.getStock() > 0, v.getGtin()))
                 .toList();
         var urls = images.findByProductIdInOrderByPosition(ids).stream().map(ProductImage::getUrl).toList();
         var c = p.getCategory();

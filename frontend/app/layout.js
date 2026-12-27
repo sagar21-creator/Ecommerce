@@ -11,7 +11,14 @@ import CategoryNav from '../components/CategoryNav';
 import { Icon } from '../components/Icons';
 import { api } from '../lib/api';
 
-export const metadata = { title: 'My Shop', description: 'Home, kitchen, desk and everyday accessories.' };
+import { SITE_URL, SHOP } from '../lib/site';
+
+export const metadata = {
+  metadataBase: new URL(SITE_URL),
+  title: { default: SHOP.name, template: `%s | ${SHOP.name}` },
+  description: 'Beauty, personal care and health products, sold directly by the shop.',
+  openGraph: { siteName: SHOP.name, type: 'website', locale: 'en_IN' },
+};
 export const viewport = { width: 'device-width', initialScale: 1, themeColor: '#141414' };
 
 // The menu must still open if the catalog is briefly unreachable
