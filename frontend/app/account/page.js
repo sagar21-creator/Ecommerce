@@ -63,7 +63,7 @@ export default function Account() {
       <div className="auth">
         <h1>Hello, {me.name}</h1>
         <p className="muted">{me.email}</p>
-        {me.role !== 'CUSTOMER' && <p><a href="/admin">Open admin panel</a></p>}
+        {me.role !== 'CUSTOMER' && <p><a href="/admin/login">Open admin panel</a></p>}
         <button onClick={logout}>Sign out</button>
       </div>
     );

@@ -2,8 +2,9 @@
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 
-const LINKS = [['/admin', 'Dashboard'], ['/admin/orders', 'Orders'],
-  ['/admin/returns', 'Returns'], ['/admin/products', 'Products'], ['/admin/collections', 'Collections'], ['/admin/coupons', 'Coupons']];
+const LINKS = [['/admin', 'Dashboard', true], ['/admin/orders', 'Orders'], ['/admin/returns', 'Returns'],
+  ['/admin/products', 'Products', true], ['/admin/collections', 'Collections', true], ['/admin/coupons', 'Coupons', true], ['/admin/staff', 'Staff', true]];
+const OWNER_ONLY = ['/admin', '/admin/products', '/admin/collections', '/admin/coupons', '/admin/staff'];
 
 export default function AdminShell({ children }) {
   const [me, setMe] = useState(undefined);
@@ -12,16 +13,24 @@ export default function AdminShell({ children }) {
     fetch('/api/auth/me').then((r) => (r.ok ? r.json() : null)).then(setMe).catch(() => setMe(null));
   }, []);
 
+  if (path === '/admin/login') return <div className="admin">{children}</div>;
   if (me === undefined) return <div className="admin"><p className="muted">Loading…</p></div>;
-  if (!me) return <div className="admin"><div className="a-card"><h1>Admin</h1><p>Please sign in with your owner account.</p><a className="btn inline" href="/account">Sign in</a></div></div>;
+  if (!me) return <div className="admin"><div className="a-card"><h1>Admin</h1><p>Please sign in with your owner or staff account.</p><a className="btn inline" href="/admin/login">Sign in</a></div></div>;
   if (!['OWNER', 'STAFF'].includes(me.role)) return <div className="admin"><div className="a-card"><h1>No access</h1><p>This account is not a shop owner or staff account.</p><a className="btn inline" href="/">Back to the shop</a></div></div>;
+
+  const owner = me.role === 'OWNER';
+  if (!owner && (path === '/admin' || OWNER_ONLY.some((p) => p !== '/admin' && path.startsWith(p)))) {
+    if (typeof window !== 'undefined') window.location.replace('/admin/orders');
+    return <div className="admin"><p className="muted">Loading…</p></div>;
+  }
 
   return (
     <div className="admin">
       <nav className="a-nav" aria-label="Admin">
         <b>Shop admin</b>
-        {LINKS.map(([href, label]) => <a key={href} href={href} className={path === href || (href !== '/admin' && path.startsWith(href)) ? 'on' : ''}>{label}</a>)}
+        {LINKS.filter(([, , ownerOnly]) => owner || !ownerOnly).map(([href, label]) => <a key={href} href={href} className={path === href || (href !== '/admin' && path.startsWith(href)) ? 'on' : ''}>{label}</a>)}
         <a href="/" className="a-site">View shop</a>
+        <span className="muted small">{me.name} ({owner ? 'Owner' : 'Staff'})</span>
       </nav>
       <div className="a-body">{children}</div>
     </div>
