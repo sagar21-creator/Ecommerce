@@ -1,0 +1,44 @@
+/* The admin area replaces the shop chrome */
+body:has(.admin){padding-bottom:0}
+body:has(.admin) header,body:has(.admin) .promo,body:has(.admin) .catnav,body:has(.admin) .trustwrap,body:has(.admin) footer,body:has(.admin) nav.bottom,body:has(.admin) .cartbar{display:none}
+body:has(.admin) main{max-width:none;padding:0}
+.admin{min-height:100vh;background:#f4f3f0;color:var(--ink);font-size:15px}
+.a-nav{position:sticky;top:0;z-index:5;display:flex;gap:4px;align-items:center;overflow-x:auto;background:var(--ink);color:#fff;padding:0 12px}
+.a-nav b{padding:14px 12px 14px 4px;white-space:nowrap}
+.a-nav a{padding:14px 12px;font-weight:600;font-size:.9rem;white-space:nowrap;border-bottom:3px solid transparent;color:#d9d4ca}
+.a-nav a.on{color:#fff;border-color:var(--accent)}.a-nav a:hover{color:#fff}
+.a-site{margin-left:auto}
+.a-body{max-width:1100px;margin:0 auto;padding:18px 14px 60px;display:grid;gap:16px}
+.a-body h1{font-size:1.4rem;margin:0}
+.a-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.a-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:12px}
+.a-card h2{font-size:1rem;margin:0}
+.a-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.a-stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px}
+.a-stat b{display:block;font-size:1.5rem}.a-stat span{color:var(--mute);font-size:.82rem}
+.a-table{width:100%;border-collapse:collapse;font-size:.9rem}
+.a-wrap{overflow-x:auto}
+.a-table th{text-align:left;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.a-table td{padding:10px 8px;border-bottom:1px solid #f0ece6;vertical-align:middle}
+.a-table tr:hover td{background:#faf8f5}
+.a-table .num{text-align:right;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:.74rem;font-weight:700;background:#eee;color:#333;white-space:nowrap}
+.pill.PLACED{background:#fde68a}.pill.PACKED{background:#fed7aa}.pill.SHIPPED,.pill.READY_FOR_PICKUP{background:#bfdbfe}
+.pill.DELIVERED,.pill.ACTIVE{background:#bbf7d0}.pill.CANCELLED,.pill.RETURNED,.pill.ARCHIVED{background:#e5e7eb;color:#555}.pill.PENDING_PAYMENT,.pill.DRAFT{background:#fef9c3}
+.a-filters{display:flex;flex-wrap:wrap;gap:8px}
+.a-filters input,.a-filters select,.a-form input,.a-form select,.a-form textarea,.a-table input{border:1px solid var(--line);border-radius:8px;padding:9px 10px;font:inherit;background:#fff;color:var(--ink);min-width:0}
+.a-form{display:grid;gap:12px}
+.a-form label{display:grid;gap:4px;font-size:.82rem;font-weight:600;color:var(--mute)}
+.a-form label input,.a-form label select,.a-form label textarea{font-weight:400;color:var(--ink);width:100%}
+.a-row{display:grid;gap:12px}
+.a-btn{display:inline-block;background:var(--ink);color:#fff;border-radius:8px;padding:10px 16px;font-weight:700;font-size:.9rem;border:0;cursor:pointer}
+.a-btn.light{background:#fff;color:var(--ink);border:1px solid var(--line)}.a-btn.danger{background:#b3261e}.a-btn.small{padding:6px 10px;font-size:.8rem}
+.a-btn:disabled{opacity:.5}
+.a-error{background:#fde8e6;color:#8c1d18;border-radius:8px;padding:10px 12px;margin:0}
+.a-ok{background:#dcf5e6;color:#0a5c32;border-radius:8px;padding:10px 12px;margin:0}
+.a-thumb{width:44px;height:44px;border-radius:8px;object-fit:cover;background:var(--surface)}
+.a-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.a-img{display:flex;gap:8px;align-items:center}.a-img img{width:48px;height:48px;border-radius:8px;object-fit:cover;background:var(--surface)}
+.a-img input{flex:1}
+.a-two{display:grid;gap:12px}
+@media(min-width:760px){.a-stats{grid-template-columns:repeat(4,minmax(0,1fr))}.a-row{grid-template-columns:repeat(3,minmax(0,1fr))}.a-two{grid-template-columns:1.4fr 1fr}.a-body{padding:24px}}

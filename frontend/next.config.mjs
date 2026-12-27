@@ -12,7 +12,7 @@ const securityHeaders = [
 export default {
   poweredByHeader: false,
   async rewrites() {
-    return ['/api', '/oauth2', '/login/oauth2'].map((p) => ({ source: `${p}/:path*`, destination: `${API}${p}/:path*` }));
+    return ['/api', '/oauth2', '/login/oauth2', '/uploads'].map((p) => ({ source: `${p}/:path*`, destination: `${API}${p}/:path*` }));
   },
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];

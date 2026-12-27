@@ -60,3 +60,19 @@ Security headers are set in `frontend/next.config.mjs`. A Content-Security-Polic
 `python3 tools/gen_sample.py` regenerates the placeholder products, season banners and illustrations
 (`frontend/public/sample`) and `backend/src/main/resources/db/sample/R__sample_data.sql`. Brand names are placeholders for
 realism. Replace them with your real, authorised stock before selling. The prod profile never loads this data.
+
+## Admin panel
+
+Open `/admin`. It needs a password account with the OWNER or STAFF role (Google sign-in does not give admin access).
+
+1. Create your account on the shop's `/account` page ("Create account").
+2. Make it the owner, from the repo folder (change the email):
+
+   ```
+   docker compose exec postgres psql -U shop -d shop -c "update app_user set role='OWNER' where lower(email)=lower('you@example.com');"
+   ```
+3. Sign out and in again, then open `/admin`.
+
+There is deliberately no screen or setting that grants the owner role, so nobody can promote themselves.
+Product pictures uploaded in the admin are stored in `backend/uploads` (set `UPLOAD_DIR` to change it). Before going live,
+move them to object storage such as Cloudflare R2 so they survive a redeploy.
