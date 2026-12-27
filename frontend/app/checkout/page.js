@@ -56,6 +56,8 @@ export default function Checkout() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [refresh, setRefresh] = useState(0);
+  const [saved, setSaved] = useState([]);
+  const [saveIt, setSaveIt] = useState(false);
 
   // Start from the saved draft (this tab only) and the customer's last choices; fill name and email from the account.
   useEffect(() => {
@@ -67,6 +69,7 @@ export default function Checkout() {
     fetch('/api/auth/me').then((r) => (r.ok ? r.json() : null)).then((me) => {
       if (me) setV((x) => ({ ...x, name: x.name || me.name, email: x.email || me.email }));
     }).catch(() => {}).finally(() => setReady(true));
+    fetch('/api/account/addresses').then((r) => (r.ok ? r.json() : [])).then(setSaved).catch(() => {});
     fetch('/api/cart').then((r) => r.json()).then((c) => (c.lines.length ? setCart(c) : router.replace('/cart')))
       .catch(() => setError('Could not load your cart. Try again.'));
   }, [router]);
@@ -84,6 +87,11 @@ export default function Checkout() {
   useEffect(() => { if (opt && !opt.cod.available) setPayment('ONLINE'); }, [opt]);
   useEffect(() => { if (opt && !v.state && opt.allowedStates.length) setV((x) => ({ ...x, state: opt.allowedStates[0] })); }, [opt]);
 
+  const pickSaved = (id) => {
+    const a = saved.find((x) => String(x.id) === id);
+    if (a) setV((x) => ({ ...x, name: x.name || a.recipient, phone: a.phone, line1: a.line1, line2: a.line2 || '', city: a.city, state: a.state, pinCode: a.pinCode }));
+    setErrors({});
+  };
   const set = (k) => (e) => { setV((x) => ({ ...x, [k]: e.target.value })); setErrors((x) => ({ ...x, [k]: undefined })); };
   const states = opt?.allowedStates || [];
   const field = (key, name) => ({
@@ -127,6 +135,11 @@ export default function Checkout() {
       remove('session', 'checkoutDraft');
       remove('session', 'checkoutKey');
       write('local', 'checkoutPrefs', { delivery, payment }, 90 * DAY);
+      if (saveIt && delivery === 'COURIER') {
+        // best effort: signed-in customers only, and the order is already placed whatever happens here
+        send('/api/account/addresses', 'POST', { recipient: v.name.trim(), phone: cleanPhone(v.phone), line1: v.line1.trim(), line2: v.line2.trim(),
+          city: v.city.trim(), state: v.state.trim(), pinCode: v.pinCode.trim(), isDefault: false }).catch(() => {});
+      }
       reload();   // the cart is empty now
       router.push(`/orders/${data.orderNo}?t=${encodeURIComponent(data.accessToken)}`);
     } catch {
@@ -163,6 +176,14 @@ export default function Checkout() {
         <label className="choice"><input type="radio" name="delivery" checked={delivery === 'PICKUP'} onChange={() => setDelivery('PICKUP')} /> Pick up from the shop (free)</label>
         {delivery === 'COURIER' ? (
           <>
+            {saved.length > 0 && (
+              <Field id="saved" label="Use a saved address">
+                <select id="saved" defaultValue="" onChange={(e) => pickSaved(e.target.value)}>
+                  <option value="">Choose…</option>
+                  {saved.map((a) => <option key={a.id} value={a.id}>{a.recipient}, {a.line1}, {a.city} {a.pinCode}</option>)}
+                </select>
+              </Field>
+            )}
             <Field id="line1" label="House no, building, street" error={errors['address.line1']}>
               <input {...field('line1', 'address.line1')} data-err="address.line1" autoComplete="address-line1" maxLength={200} />
             </Field>
@@ -184,6 +205,7 @@ export default function Checkout() {
                 <input {...field('state', 'address.state')} data-err="address.state" autoComplete="address-level1" maxLength={80} />
               )}
             </Field>
+            {saved.length >= 0 && <label className="choice"><input type="checkbox" checked={saveIt} onChange={(e) => setSaveIt(e.target.checked)} /> Save this address for next time (signed-in customers)</label>}
             {states.length > 0 && <p className="muted">We currently deliver only in {states.join(', ')}.</p>}
           </>
         ) : (
