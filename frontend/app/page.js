@@ -2,6 +2,8 @@ import { api, rupees } from '../lib/api';
 import ProductCard from '../components/ProductCard';
 import Hero from '../components/Hero';
 import { Icon } from '../components/Icons';
+import Marquee from '../components/Marquee';
+import Statement from '../components/Statement';
 import Routine from '../components/Routine';
 import DealRow from '../components/DealRow';
 import RecentlyViewed from '../components/RecentlyViewed';
@@ -85,6 +87,8 @@ export default async function Home({ searchParams }) {
         </section>
       )}
 
+      {browsing && <Marquee words={['Sold directly by the shop', 'Careful packing', 'Free pickup', 'Part payment on delivery', 'Easy claims for damaged items']} />}
+
       <section id="categories" className="sec">
         {browsing ? (
           <>
@@ -133,6 +137,8 @@ export default async function Home({ searchParams }) {
           <div className="deals">{savings.map((p) => <DealRow key={p.handle} p={p} />)}</div>
         </section>
       )}
+
+      {browsing && <Statement stats={[{ n: brands.length, label: 'brands' }, { n: categories.length, label: 'categories' }, { n: collections.length, label: 'curated collections' }]} />}
 
       {browsing && brands.length > 0 && (
         <section className="sec">
