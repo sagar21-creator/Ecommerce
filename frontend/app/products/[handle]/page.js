@@ -1,7 +1,10 @@
 import { notFound, permanentRedirect } from 'next/navigation';
 import { SITE_URL, SHOP } from '../../../lib/site';
 import { api, rupees } from '../../../lib/api';
-import AddToCart from '../../../components/AddToCart';
+import BuyBox from '../../../components/BuyBox';
+import Gallery from '../../../components/Gallery';
+import RecentlyViewed from '../../../components/RecentlyViewed';
+import { Icon } from '../../../components/Icons';
 
 const load = (handle) => api(`/api/products/${encodeURIComponent(handle)}`);
 
@@ -46,29 +49,39 @@ export default async function ProductPage({ params, searchParams }) {
   };
 
   return (
+    <>
     <div className="detail">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
-      <div className="pic">{p.images[0] ? <img src={p.images[0]} alt={p.title} /> : <b>{p.title[0]}</b>}</div>
+      <Gallery images={p.images} title={p.title} />
       <div>
-        <p className="muted">{p.category.name}</p>
-        <h1>{p.title}</h1>
-        <p className="price"><strong>{rupees(chosen.price)}</strong> <s>{rupees(chosen.mrp)}</s> <em>{chosen.discountPercent}% off</em></p>
+        <p className="crumbs"><a href="/">Home</a> / <a href={`/?category=${p.category.handle}`}>{p.category.name}</a></p>
+        {p.brand && <a className="chip" href={`/?brand=${encodeURIComponent(p.brand)}`}>{p.brand} ›</a>}
+        <h1 style={{ marginTop: 10 }}>{p.title}</h1>
+        <p className="price"><strong>{rupees(chosen.price)}</strong>{Number(chosen.mrp) > Number(chosen.price) && <s>{rupees(chosen.mrp)}</s>}{chosen.discountPercent > 0 && <em>{chosen.discountPercent}% off</em>}</p>
+        <p className="small muted">Inclusive of all taxes</p>
         {p.variants.length > 1 && (
-          <div className="options">
+          <div className="options" role="group" aria-label="Choose a size">
             {p.variants.map((x) => (
-              <a key={x.id} href={`?v=${x.id}`} className={x.id === chosen.id ? 'on' : ''}>
+              <a key={x.id} href={`?v=${x.id}`} className={x.id === chosen.id ? 'on' : ''} aria-current={x.id === chosen.id}>
                 {Object.values(x.options).join(' / ') || x.sku}
               </a>
             ))}
           </div>
         )}
-        <p>{chosen.inStock ? 'In stock' : 'Out of stock'}</p>
-        <p>{p.description}</p>
-        <ul>{p.features.map((f) => <li key={f}>{f}</li>)}</ul>
-        <dl>{Object.entries(p.specifications).map(([k, val]) => <div key={k}><dt>{k}</dt><dd>{val}</dd></div>)}</dl>
-        <p className="policy">Returns are accepted only if an item arrives damaged, expired or not as shown. Please record an unboxing video when you open the parcel.</p>
-        <AddToCart variantId={chosen.id} inStock={chosen.inStock} />
+        <p><b style={{ color: chosen.inStock ? 'var(--ok)' : 'var(--bad)' }}>{chosen.inStock ? 'In stock' : 'Out of stock'}</b></p>
+        <BuyBox variantId={chosen.id} inStock={chosen.inStock} handle={p.handle} title={p.title} />
+        <ul className="perks">
+          <li><Icon name="truck" size={18} />Courier delivery or free pickup from the shop</li>
+          <li><Icon name="shield" size={18} />Pay in full, or part now and the rest on delivery</li>
+          <li><Icon name="box" size={18} />Returns for damaged, expired or not-as-shown items</li>
+        </ul>
+        {p.description && <div className="tabsec"><h2>About this product</h2><p>{p.description}</p></div>}
+        {p.features.length > 0 && <div className="tabsec"><h2>Key features</h2><ul>{p.features.map((f) => <li key={f}>{f}</li>)}</ul></div>}
+        {Object.keys(p.specifications).length > 0 && <div className="tabsec"><h2>Details</h2><dl>{Object.entries(p.specifications).map(([k, val]) => <div key={k}><dt>{k}</dt><dd>{val}</dd></div>)}</dl></div>}
+        <p className="policy">Returns are accepted only if an item arrives damaged, expired or not as shown. Please record a video when you open the parcel.</p>
       </div>
     </div>
+    <RecentlyViewed exclude={p.handle} />
+    </>
   );
 }

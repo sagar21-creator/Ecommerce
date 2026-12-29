@@ -1,6 +1,6 @@
 import './globals.css';
 import CartProvider from '../components/CartProvider';
-import HeaderCart from '../components/HeaderCart';
+import HeaderIcons from '../components/HeaderIcons';
 import PromoStrip from '../components/PromoStrip';
 import BottomNav from '../components/BottomNav';
 import CartBar from '../components/CartBar';
@@ -19,7 +19,7 @@ export const metadata = {
   description: 'Beauty, personal care and health products, sold directly by the shop.',
   openGraph: { siteName: SHOP.name, type: 'website', locale: 'en_IN' },
 };
-export const viewport = { width: 'device-width', initialScale: 1, themeColor: '#141414' };
+export const viewport = { width: 'device-width', initialScale: 1, themeColor: '#111111' };
 
 // The menu must still open if the catalog is briefly unreachable
 const safe = (path) => api(path).then((r) => r || []).catch(() => []);
@@ -32,13 +32,12 @@ export default async function RootLayout({ children }) {
         <CartProvider>
           <header>
             <Menu categories={categories} collections={collections} />
-            <a href="/" className="logo">My<span>Shop</span></a>
-            <form action="/" role="search">
+            <a href="/" className="logo">{SHOP.name}</a>
+            <form action="/" role="search" className="hsearch">
               <Icon name="search" size={18} />
-              <input type="search" name="q" placeholder="Search for products" aria-label="Search products" />
+              <input type="search" name="q" placeholder="Search for products, brands and more" aria-label="Search products" />
             </form>
-            <a href="/account" className="hacct">Account</a>
-            <HeaderCart />
+            <HeaderIcons />
           </header>
           <PromoStrip />
           <CategoryNav categories={categories} collections={collections} />
@@ -47,6 +46,7 @@ export default async function RootLayout({ children }) {
           <CartBar />
           <Toast />
           <BottomNav />
+          {SHOP.whatsapp && <a className="wa" href={`https://wa.me/${SHOP.whatsapp}`} target="_blank" rel="noopener noreferrer" aria-label="Chat on WhatsApp"><Icon name="chat" size={24} /></a>}
         </CartProvider>
       </body>
     </html>

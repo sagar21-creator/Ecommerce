@@ -5,6 +5,7 @@ export const SHOP = {
   email: process.env.SHOP_EMAIL || '[add your shop email]',
   phone: process.env.SHOP_PHONE || '[add your shop phone]',
   address: process.env.SHOP_ADDRESS || '[add your shop address]',
+  whatsapp: (process.env.WHATSAPP_NUMBER || '').replace(/\D/g, ''), // digits with country code, e.g. 917558369158
   officer: process.env.GRIEVANCE_OFFICER || '[add the name of your grievance officer]',
 };
 // Keep in step with shop.free-shipping-above and shop.shipping-fee in application.yml until these move to admin settings.

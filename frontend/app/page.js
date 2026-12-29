@@ -2,6 +2,8 @@ import { api, rupees } from '../lib/api';
 import ProductCard from '../components/ProductCard';
 import Hero from '../components/Hero';
 import { Icon } from '../components/Icons';
+import DealRow from '../components/DealRow';
+import RecentlyViewed from '../components/RecentlyViewed';
 
 const ICONS = ['skin-care', 'hair-care', 'body-care', 'sun-care', 'health'];
 const SEASONS = [
@@ -16,7 +18,7 @@ const safe = (path) => api(path).then((r) => r || null).catch(() => null);
 function Rail({ title, href, items }) {
   return (
     <section className="sec">
-      <div className="sechead"><h2>{title}</h2>{href && <a href={href}>See all <Icon name="chevron" size={14} /></a>}</div>
+      <div className="sechead"><h2>{title}</h2>{href && <a href={href}>View all</a>}</div>
       <div className="rail">{items.map((p) => <ProductCard key={p.handle} p={p} />)}</div>
     </section>
   );
@@ -51,14 +53,21 @@ export default async function Home({ searchParams }) {
     ? packs.map((x, i) => ({ ...x, art: `/sample/banner-${x.tone}.svg`, href: `/?collection=${x.handle}`, images: (packItems[i]?.items || []).map((p) => p.image).filter(Boolean) }))
     : [{ tone: 'winter', eyebrow: "Today's deals", title: deals[0] ? `Up to ${deals[0].discountPercent}% off` : 'Fresh arrivals', cta: 'Shop deals', href: '#deals', art: '/sample/banner-winter.svg', images: items.slice(0, 3).map((p) => p.image).filter(Boolean) }];
 
+  const best = featuredItems[railHandles.indexOf('best-sellers')]?.items || [];
+  const savings = [...items].filter((p) => p.inStock && p.discountPercent > 0).sort((a, b) => b.discountPercent - a.discountPercent).slice(0, 6);
+
   return (
     <>
       {browsing && <Hero slides={slides} />}
 
-      {browsing && brands.length > 0 && (
+      {browsing && (
         <section className="sec">
-          <h2>Shop by brand</h2>
-          <div className="brands">{brands.map((b) => <a key={b} href={`/?brand=${encodeURIComponent(b)}`} className="brandchip">{b}</a>)}</div>
+          <div className="trust">
+            <div><Icon name="truck" size={26} /><b>Courier or pickup</b><span>Free pickup from the shop</span></div>
+            <div><Icon name="shield" size={26} /><b>Part payment</b><span>Pay part now, rest on delivery</span></div>
+            <div><Icon name="box" size={26} /><b>Careful packing</b><span>Every parcel checked</span></div>
+            <div><Icon name="undo" size={26} /><b>Easy claims</b><span>Damaged, expired or not as shown</span></div>
+          </div>
         </section>
       )}
 
@@ -69,7 +78,7 @@ export default async function Home({ searchParams }) {
             <div className="cats">
               {categories.map((c) => (
                 <a key={c.handle} href={`/?category=${c.handle}`} className="cat">
-                  <span className="tile"><Icon name={ICONS.includes(c.handle) ? c.handle : 'tag'} size={34} /></span>{c.name}
+                  <span className="tile"><Icon name={ICONS.includes(c.handle) ? c.handle : 'tag'} size={30} /></span>{c.name}
                 </a>
               ))}
             </div>
@@ -85,26 +94,74 @@ export default async function Home({ searchParams }) {
 
       {browsing && collections.length > 0 && (
         <section className="sec">
-          <h2>Packs and collections</h2>
-          <div className="colls">
-            {collections.map((c, i) => (
-              <a key={c.handle} href={`/?collection=${c.handle}`} className={`coll c${i % 4}`}>
-                <span className="cpic" style={ART[c.handle] ? { backgroundImage: `url(/sample/banner-${ART[c.handle]}.svg)` } : undefined}>{c.image && <img src={c.image} alt="" loading="lazy" />}</span>
-                <b>{c.name}</b>
+          <div className="sechead"><h2>Everyday essentials</h2></div>
+          <div className="mosaic">
+            {collections.slice(0, 5).map((c, i) => (
+              <a key={c.handle} href={`/?collection=${c.handle}`} className={`mtile c${i}`}>
+                {c.image && <img src={c.image} alt="" loading="lazy" />}
+                <span>{c.name}<small>Shop now</small></span>
               </a>
             ))}
           </div>
         </section>
       )}
 
-      {browsing && deals.length >= 2 && <div id="deals"><Rail title="Best deals" items={deals} /></div>}
-      {featured.map((c, i) => featuredItems[i]?.items?.length >= 2 && (
+      {browsing && best.length >= 2 && (
+        <section className="dark">
+          <div className="sechead"><div><h2>Best sellers</h2><p>What shoppers buy most</p></div><a href="/?collection=best-sellers">View all</a></div>
+          <div className="rail">{best.map((p) => <ProductCard key={p.handle} p={p} />)}</div>
+        </section>
+      )}
+
+      {browsing && savings.length >= 2 && (
+        <section id="deals" className="sec">
+          <div className="sechead"><div><h2>Biggest savings</h2><p>Highest discounts right now</p></div></div>
+          <div className="deals">{savings.map((p) => <DealRow key={p.handle} p={p} />)}</div>
+        </section>
+      )}
+
+      {browsing && brands.length > 0 && (
+        <section className="sec">
+          <div className="sechead"><h2>Shop by brand</h2></div>
+          <div className="brandrow">{brands.map((b) => <a key={b} href={`/?brand=${encodeURIComponent(b)}`}>{b}</a>)}</div>
+        </section>
+      )}
+
+      {browsing && packs.length > 0 && (
+        <section className="sec">
+          <div className="sechead"><h2>Seasonal care packs</h2></div>
+          <div className="collgrid">
+            {packs.map((x, i) => (
+              <a key={x.handle} href={`/?collection=${x.handle}`} className="collbox">
+                <b>{x.eyebrow}</b><small>{x.note}</small>
+                <span className="four">{(packItems[i]?.items || []).slice(0, 4).map((pr) => <span key={pr.handle}>{pr.image && <img src={pr.image} alt="" loading="lazy" />}</span>)}</span>
+                <span className="go">Shop now</span>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {featured.map((c, i) => c.handle !== 'best-sellers' && featuredItems[i]?.items?.length >= 2 && (
         <Rail key={c.handle} title={c.name} href={`/?collection=${c.handle}`} items={featuredItems[i].items} />
       ))}
       {browsing && cheap.length >= 2 && <Rail title={`Under ${rupees(499)}`} items={cheap} />}
 
+      {browsing && <RecentlyViewed />}
+
+      {browsing && (
+        <section className="sec">
+          <h2>How it works</h2>
+          <div className="steps">
+            <div><Icon name="bag" size={22} /><b>1. Place your order</b>Pay in full, or part now.</div>
+            <div><Icon name="box" size={22} /><b>2. We pack it</b>You get an email with tracking.</div>
+            <div><Icon name="truck" size={22} /><b>3. Delivery or pickup</b>Courier to your door, or collect.</div>
+          </div>
+        </section>
+      )}
+
       <section id="all" className="sec">
-        <h2>{heading}</h2>
+        <h2>{browsing ? 'More to explore' : heading}</h2>
         {items.length === 0 && <p className="muted">No products found. Try another search or category.</p>}
         <div className="grid">{items.map((p) => <ProductCard key={p.handle} p={p} />)}</div>
         <div className="pager">
@@ -112,6 +169,15 @@ export default async function Home({ searchParams }) {
           {products.page + 1 < products.totalPages && <a href={link(products.page + 1)}>Next</a>}
         </div>
       </section>
+
+      {browsing && (
+        <section className="sec faq">
+          <h2>Good to know before you order</h2>
+          <details><summary>How do I track my order?</summary><p>We email you the courier name and tracking number when your order ships. You can also open My orders.</p></details>
+          <details><summary>Can I pay part online and the rest on delivery?</summary><p>Yes. Choose cash on delivery at checkout. A part of the amount is paid online and the rest in cash when the parcel arrives.</p></details>
+          <details><summary>What if my item is damaged or expired?</summary><p>Open your order and choose Return or report a problem within 3 days of delivery. Add photos and, if you can, an unboxing video.</p></details>
+        </section>
+      )}
     </>
   );
 }

@@ -19,6 +19,10 @@ const P = {
   box: <><path d="M3 8l9-5 9 5v8l-9 5-9-5z" /><path d="M3 8l9 5 9-5M12 13v8" /></>,
   truck: <><path d="M2 6h11v10H2zM13 10h4l4 3v3h-8z" /><circle cx="7" cy="18" r="2" /><circle cx="17" cy="18" r="2" /></>,
   spark: <path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" />,
+  heart: <path d="M12 20s-7-4.4-9-9.2C1.8 7.6 3.9 5 6.6 5c1.9 0 3.4 1 5.4 3 2-2 3.5-3 5.4-3 2.7 0 4.8 2.6 3.6 5.8C19 15.6 12 20 12 20z" />,
+  share: <><circle cx="6" cy="12" r="2.5" /><circle cx="18" cy="6" r="2.5" /><circle cx="18" cy="18" r="2.5" /><path d="M8.2 10.8l7.6-3.6M8.2 13.2l7.6 3.6" /></>,
+  chat: <path d="M4 5h16v11H9l-5 4z" />,
+  undo: <><path d="M9 7L4 12l5 5" /><path d="M4 12h10a6 6 0 0 1 0 12" transform="translate(0 -5)" /></>,
   tag: <><path d="M3 12V4h8l10 10-8 8z" /><circle cx="8" cy="9" r="1.5" /></>,
 };
 
