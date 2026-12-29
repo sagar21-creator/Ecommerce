@@ -2,6 +2,7 @@ import { api, rupees } from '../lib/api';
 import ProductCard from '../components/ProductCard';
 import Hero from '../components/Hero';
 import { Icon } from '../components/Icons';
+import Routine from '../components/Routine';
 import DealRow from '../components/DealRow';
 import RecentlyViewed from '../components/RecentlyViewed';
 
@@ -21,6 +22,7 @@ const PHOTOS = {
   health: U('photo-1734607402878-eeb4233cea86'),
 };
 const ART = Object.fromEntries(SEASONS.map((x) => [x.handle, x.tone]));
+const HIDDEN = ['skin-routine']; // shown as its own section, not in the collection lists
 const safe = (path) => api(path).then((r) => r || null).catch(() => null);
 
 function Rail({ title, href, items }) {
@@ -35,13 +37,16 @@ function Rail({ title, href, items }) {
 export default async function Home({ searchParams }) {
   const { q = '', category = '', brand = '', collection = '', page = '0' } = await searchParams;
   const query = new URLSearchParams({ q, category, brand, collection, page });
-  const [categories, collections, brands, products, banners] = await Promise.all([
+  let [categories, collections, brands, products, banners] = await Promise.all([
     api('/api/categories'), safe('/api/collections').then((c) => c || []), safe('/api/brands').then((b) => b || []), api(`/api/products?${query}`), safe('/api/banners').then((b) => b || []),
   ]);
+  collections = collections.filter((c) => !HIDDEN.includes(c.handle));
   const link = (p) => `/?${new URLSearchParams({ q, category, brand, collection, page: p })}`;
 
   const items = products.items;
-  const browsing = !q && !category && !brand && !collection && products.page === 0;
+  const browsing0 = !q && !category && !brand && !collection && products.page === 0;
+  const browsing = browsing0;
+  const routine = browsing0 ? await safe('/api/products?collection=skin-routine') : null;
 
   // Season packs drive the banners; two collections also get a product row
   const packs = browsing ? SEASONS.filter((x) => collections.some((c) => c.handle === x.handle)) : [];
@@ -155,6 +160,8 @@ export default async function Home({ searchParams }) {
         <Rail key={c.handle} title={c.name} href={`/?collection=${c.handle}`} items={featuredItems[i].items} />
       ))}
       {browsing && cheap.length >= 2 && <Rail title={`Under ${rupees(499)}`} items={cheap} />}
+
+      {browsing && routine?.items?.length >= 2 && <Routine title="Skin care in 4 steps" items={routine.items} />}
 
       {browsing && <RecentlyViewed />}
 

@@ -161,7 +161,11 @@ out.append('insert into variant(product_id, sku, options, mrp, price, stock, wei
 out.append('insert into product_image(product_id, url, alt_text, position)\nselect p.id, v.url, v.alt, 0\nfrom (values\n ' +
            ',\n '.join(img_rows) + '\n) v(handle, url, alt)\njoin product p on p.handle = v.handle\nwhere not exists (select 1 from product_image i where i.product_id = p.id);\n')
 COLS = [('Winter care pack', 'winter-care-pack'), ('Summer glow pack', 'summer-glow-pack'), ('Autumn repair pack', 'autumn-repair-pack'),
-        ('Health and immunity', 'health-immunity'), ('Best sellers', 'best-sellers'), ('Gift ideas', 'gift-ideas')]
+        ('Health and immunity', 'health-immunity'), ('Best sellers', 'best-sellers'), ('Gift ideas', 'gift-ideas'), ('Skin care in 4 steps', 'skin-routine')]
+# a routine: cleanse, treat, moisturise, protect. The order here is the order shown.
+for h in ['la-roche-posay-effaclar-purifying-foaming-gel-200-ml', 'garnier-bright-complete-vitamin-c-serum-30-ml',
+          'cetaphil-moisturising-cream-250-g', 'garnier-skin-naturals-sun-serum-spf-50-40-ml']:
+    col_rows.append(('skin-routine', h))
 out.append('insert into collection(name, handle) values\n ' + ',\n '.join(f'({q(n)},{q(h)})' for n, h in COLS) + '\non conflict (handle) do update set name = excluded.name, active = true;\n')
 out.append("update collection set active = false where handle in ('new-arrivals','back-to-desk');\n")
 out.append('insert into collection_product(collection_id, product_id, position)\nselect c.id, p.id, v.pos\nfrom (values\n ' +

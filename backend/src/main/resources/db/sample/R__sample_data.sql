@@ -118,7 +118,8 @@ insert into collection(name, handle) values
  ('Autumn repair pack','autumn-repair-pack'),
  ('Health and immunity','health-immunity'),
  ('Best sellers','best-sellers'),
- ('Gift ideas','gift-ideas')
+ ('Gift ideas','gift-ideas'),
+ ('Skin care in 4 steps','skin-routine')
 on conflict (handle) do update set name = excluded.name, active = true;
 
 update collection set active = false where handle in ('new-arrivals','back-to-desk');
@@ -165,7 +166,11 @@ from (values
  ('gift-ideas','centrum-multivitamin-for-men-30-tablets',36),
  ('health-immunity','centrum-multivitamin-for-women-30-tablets',37),
  ('gift-ideas','centrum-multivitamin-for-women-30-tablets',38),
- ('health-immunity','centrum-silver-multivitamin-for-adults-50-30-tablets',39)
+ ('health-immunity','centrum-silver-multivitamin-for-adults-50-30-tablets',39),
+ ('skin-routine','la-roche-posay-effaclar-purifying-foaming-gel-200-ml',40),
+ ('skin-routine','garnier-bright-complete-vitamin-c-serum-30-ml',41),
+ ('skin-routine','cetaphil-moisturising-cream-250-g',42),
+ ('skin-routine','garnier-skin-naturals-sun-serum-spf-50-40-ml',43)
 ) v(col, prod, pos)
 join collection c on c.handle = v.col
 join product p on p.handle = v.prod

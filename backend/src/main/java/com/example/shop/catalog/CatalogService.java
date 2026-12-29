@@ -62,7 +62,11 @@ public class CatalogService {
         var firstImage = images.findByProductIdInOrderByPosition(ids).stream()
                 .collect(Collectors.toMap(ProductImage::getProductId, ProductImage::getUrl, (a, b) -> a));
 
-        var cards = found.getContent().stream()
+        // inside a collection the shop's own order wins (a routine is cleanse, treat, moisturise, protect)
+        var ordered = inCollection
+                ? found.getContent().stream().sorted(java.util.Comparator.comparingInt(p -> memberIds.indexOf(p.getId()))).toList()
+                : found.getContent();
+        var cards = ordered.stream()
                 .filter(p -> byProduct.containsKey(p.getId()))
                 .map(p -> {
                     var all = byProduct.get(p.getId());

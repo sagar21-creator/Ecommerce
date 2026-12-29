@@ -23,9 +23,11 @@ export const viewport = { width: 'device-width', initialScale: 1, themeColor: '#
 
 // The menu must still open if the catalog is briefly unreachable
 const safe = (path) => api(path).then((r) => r || []).catch(() => []);
+const HIDDEN = ['skin-routine'];
 
 export default async function RootLayout({ children }) {
-  const [categories, collections] = await Promise.all([safe('/api/categories'), safe('/api/collections')]);
+  const [categories, allCollections] = await Promise.all([safe('/api/categories'), safe('/api/collections')]);
+  const collections = allCollections.filter((c) => !HIDDEN.includes(c.handle));
   return (
     <html lang="en">
       <body>
