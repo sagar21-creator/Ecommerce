@@ -35,8 +35,8 @@ function Rail({ title, href, items }) {
 export default async function Home({ searchParams }) {
   const { q = '', category = '', brand = '', collection = '', page = '0' } = await searchParams;
   const query = new URLSearchParams({ q, category, brand, collection, page });
-  const [categories, collections, brands, products] = await Promise.all([
-    api('/api/categories'), safe('/api/collections').then((c) => c || []), safe('/api/brands').then((b) => b || []), api(`/api/products?${query}`),
+  const [categories, collections, brands, products, banners] = await Promise.all([
+    api('/api/categories'), safe('/api/collections').then((c) => c || []), safe('/api/brands').then((b) => b || []), api(`/api/products?${query}`), safe('/api/banners').then((b) => b || []),
   ]);
   const link = (p) => `/?${new URLSearchParams({ q, category, brand, collection, page: p })}`;
 
@@ -57,7 +57,8 @@ export default async function Home({ searchParams }) {
     : collection ? collections.find((c) => c.handle === collection)?.name || 'Collection'
     : category ? categories.find((c) => c.handle === category)?.name || 'Products' : 'All products';
 
-  const slides = packs.length
+  const own = banners.map((b) => ({ tone: 'shop', eyebrow: b.eyebrow, title: b.title, note: b.note, cta: b.cta, href: b.href, art: b.image, images: [] }));
+  const slides = own.length ? own : packs.length
     ? packs.map((x, i) => ({ ...x, art: PHOTOS[x.tone], href: `/?collection=${x.handle}`, images: (packItems[i]?.items || []).map((p) => p.image).filter(Boolean) }))
     : [{ tone: 'winter', eyebrow: "Today's deals", title: deals[0] ? `Up to ${deals[0].discountPercent}% off` : 'Fresh arrivals', cta: 'Shop deals', href: '#deals', art: PHOTOS.winter, images: items.slice(0, 3).map((p) => p.image).filter(Boolean) }];
 
