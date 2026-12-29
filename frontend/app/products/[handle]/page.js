@@ -1,3 +1,5 @@
+import PinCheck from '../../../components/PinCheck';
+import Trust from '../../../components/Trust';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { SITE_URL, SHOP } from '../../../lib/site';
 import { api, rupees } from '../../../lib/api';
@@ -70,6 +72,7 @@ export default async function ProductPage({ params, searchParams }) {
         )}
         <p><b style={{ color: chosen.inStock ? 'var(--ok)' : 'var(--bad)' }}>{chosen.inStock ? 'In stock' : 'Out of stock'}</b></p>
         <BuyBox variantId={chosen.id} inStock={chosen.inStock} handle={p.handle} title={p.title} />
+        <PinCheck />
         <ul className="perks">
           <li><Icon name="truck" size={18} />Courier delivery or free pickup from the shop</li>
           <li><Icon name="shield" size={18} />Pay in full, or part now and the rest on delivery</li>
@@ -81,6 +84,7 @@ export default async function ProductPage({ params, searchParams }) {
         <p className="policy">Returns are accepted only if an item arrives damaged, expired or not as shown. Please record a video when you open the parcel.</p>
       </div>
     </div>
+    <Trust />
     <RecentlyViewed exclude={p.handle} />
     </>
   );

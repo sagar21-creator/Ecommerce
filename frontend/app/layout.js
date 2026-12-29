@@ -4,6 +4,7 @@ import HeaderIcons from '../components/HeaderIcons';
 import PromoStrip from '../components/PromoStrip';
 import BottomNav from '../components/BottomNav';
 import CartBar from '../components/CartBar';
+import Fx from '../components/Fx';
 import Toast from '../components/Toast';
 import Menu from '../components/Menu';
 import Footer from '../components/Footer';
@@ -47,6 +48,7 @@ export default async function RootLayout({ children }) {
           <Footer categories={categories} collections={collections} />
           <CartBar />
           <Toast />
+          <Fx />
           <BottomNav />
           {SHOP.whatsapp && <a className="wa" href={`https://wa.me/${SHOP.whatsapp}`} target="_blank" rel="noopener noreferrer" aria-label="Chat on WhatsApp"><Icon name="chat" size={24} /></a>}
         </CartProvider>

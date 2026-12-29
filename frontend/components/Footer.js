@@ -20,7 +20,7 @@ export default function Footer({ categories = [], collections = [] }) {
             <div className="logo">{SHOP.name}<b>.</b></div>
             <p>Beauty, personal care and health products, sold directly by the shop.</p>
             <div className="fcta">
-              {SHOP.whatsapp && <a className="wa" href={`https://wa.me/${SHOP.whatsapp}`}>Chat on WhatsApp</a>}
+              {SHOP.whatsapp && <a className="fwa" href={`https://wa.me/${SHOP.whatsapp}`}>Chat on WhatsApp</a>}
               <a href="/policies/contact">Contact us</a>
               <a href="/account/orders">Track order</a>
             </div>
