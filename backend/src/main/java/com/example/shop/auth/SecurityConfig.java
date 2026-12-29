@@ -37,7 +37,7 @@ public class SecurityConfig {
                 .requestMatchers("/api/admin/orders/**", "/api/admin/orders", "/api/admin/returns/**", "/api/admin/returns").hasAnyRole("OWNER", "STAFF")
                 .requestMatchers("/api/admin/**").hasRole("OWNER")
                 .requestMatchers("/api/auth/**", "/api/cart/**", "/api/checkout/**", "/api/orders/**", "/actuator/health", "/error").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/categories", "/api/collections", "/api/brands", "/api/products", "/api/products/*", "/api/redirect", "/api/banners").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/categories", "/api/collections", "/api/brands", "/api/products", "/api/products/*", "/api/products/*/reviews", "/api/redirect", "/api/banners").permitAll()
                 .requestMatchers(HttpMethod.GET, "/uploads/**").permitAll()
                 .anyRequest().authenticated())
             .csrf(csrf -> {

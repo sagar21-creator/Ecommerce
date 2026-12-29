@@ -45,3 +45,4 @@ body:has(.admin) main{max-width:none;padding:0}
 
 .slip{max-width:720px;margin:auto;background:#fff;padding:20px}.slipcod{border:2px solid #000;padding:8px;font-weight:700}
 @media print{.a-nav,.noprint{display:none!important}.admin,.a-body,.slip{background:#fff!important;padding:0!important;max-width:none}}
+.a-tabs{display:flex;gap:6px;margin:12px 0;flex-wrap:wrap}.a-tabs button{background:#fff;color:inherit;border:1px solid var(--line);padding:8px 14px}.a-tabs button.on{background:var(--ink);color:#fff}

@@ -1,3 +1,5 @@
+import Reviews from '../../../components/Reviews';
+import Stars from '../../../components/Stars';
 import PinCheck from '../../../components/PinCheck';
 import Trust from '../../../components/Trust';
 import { notFound, permanentRedirect } from 'next/navigation';
@@ -37,12 +39,14 @@ export default async function ProductPage({ params, searchParams }) {
   const chosen = p.variants.find((x) => String(x.id) === v) || p.variants.find((x) => x.inStock) || p.variants[0];
   if (!chosen) notFound();
 
+  const rv = await api(`/api/products/${handle}/reviews`).catch(() => null);
   const inStock = p.variants.some((x) => x.inStock);
   const prices = p.variants.map((x) => Number(x.price));
   const jsonLd = {
     '@context': 'https://schema.org', '@type': 'Product', name: p.title, description: p.description,
     image: p.images.map(abs), sku: chosen.sku, brand: p.brand ? { '@type': 'Brand', name: p.brand } : undefined,
     ...(chosen.gtin ? { gtin: chosen.gtin } : {}),
+    ...(rv && rv.count > 0 ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: rv.average, reviewCount: rv.count } } : {}),
     offers: {
       '@type': 'AggregateOffer', priceCurrency: 'INR', lowPrice: Math.min(...prices), highPrice: Math.max(...prices), offerCount: p.variants.length,
       availability: inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock', url: `${SITE_URL}/products/${p.handle}`,
@@ -59,6 +63,7 @@ export default async function ProductPage({ params, searchParams }) {
         <p className="crumbs"><a href="/">Home</a> / <a href={`/?category=${p.category.handle}`}>{p.category.name}</a></p>
         {p.brand && <a className="chip" href={`/?brand=${encodeURIComponent(p.brand)}`}>{p.brand} ›</a>}
         <h1 style={{ marginTop: 10 }}>{p.title}</h1>
+        {rv && rv.count > 0 && <a className="rlink" href="#reviews"><Stars value={rv.average} /> <b>{rv.average.toFixed(1)}</b> <span>({rv.count})</span></a>}
         <p className="price"><strong>{rupees(chosen.price)}</strong>{Number(chosen.mrp) > Number(chosen.price) && <s>{rupees(chosen.mrp)}</s>}{chosen.discountPercent > 0 && <em>{chosen.discountPercent}% off</em>}</p>
         <p className="small muted">Inclusive of all taxes</p>
         {p.variants.length > 1 && (
@@ -84,6 +89,7 @@ export default async function ProductPage({ params, searchParams }) {
         <p className="policy">Returns are accepted only if an item arrives damaged, expired or not as shown. Please record a video when you open the parcel.</p>
       </div>
     </div>
+    <Reviews handle={p.handle} />
     <Trust />
     <RecentlyViewed exclude={p.handle} />
     </>
