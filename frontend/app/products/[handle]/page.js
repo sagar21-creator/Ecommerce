@@ -1,3 +1,4 @@
+import ProductCard from '../../../components/ProductCard';
 import Reviews from '../../../components/Reviews';
 import Stars from '../../../components/Stars';
 import PinCheck from '../../../components/PinCheck';
@@ -40,6 +41,7 @@ export default async function ProductPage({ params, searchParams }) {
   if (!chosen) notFound();
 
   const rv = await api(`/api/products/${handle}/reviews`).catch(() => null);
+  const related = ((await api(`/api/products?category=${p.category.handle}`).catch(() => null))?.items || []).filter((x) => x.handle !== p.handle && x.inStock).slice(0, 10);
   const inStock = p.variants.some((x) => x.inStock);
   const prices = p.variants.map((x) => Number(x.price));
   const jsonLd = {
@@ -65,7 +67,7 @@ export default async function ProductPage({ params, searchParams }) {
         <h1 style={{ marginTop: 10 }}>{p.title}</h1>
         {rv && rv.count > 0 && <a className="rlink" href="#reviews"><Stars value={rv.average} /> <b>{rv.average.toFixed(1)}</b> <span>({rv.count})</span></a>}
         <p className="price"><strong>{rupees(chosen.price)}</strong>{Number(chosen.mrp) > Number(chosen.price) && <s>{rupees(chosen.mrp)}</s>}{chosen.discountPercent > 0 && <em>{chosen.discountPercent}% off</em>}</p>
-        <p className="small muted">Inclusive of all taxes</p>
+        <p className="small muted">{Number(chosen.mrp) > Number(chosen.price) && <b className="save">You save {rupees(Number(chosen.mrp) - Number(chosen.price))}. </b>}Inclusive of all taxes</p>
         {p.variants.length > 1 && (
           <div className="options" role="group" aria-label="Choose a size">
             {p.variants.map((x) => (
@@ -76,19 +78,31 @@ export default async function ProductPage({ params, searchParams }) {
           </div>
         )}
         <p><b style={{ color: chosen.inStock ? 'var(--ok)' : 'var(--bad)' }}>{chosen.inStock ? 'In stock' : 'Out of stock'}</b></p>
-        <BuyBox variantId={chosen.id} inStock={chosen.inStock} handle={p.handle} title={p.title} />
+        <BuyBox price={Number(chosen.price)} mrp={Number(chosen.mrp)} variantId={chosen.id} inStock={chosen.inStock} handle={p.handle} title={p.title} />
         <PinCheck states={(await getDelivery()).stateList} />
         <ul className="perks">
           <li><Icon name="truck" size={18} />Courier delivery or free pickup from the shop</li>
           <li><Icon name="shield" size={18} />Pay in full, or part now and the rest on delivery</li>
           <li><Icon name="box" size={18} />Returns for damaged, expired or not-as-shown items</li>
         </ul>
-        {p.description && <div className="tabsec"><h2>About this product</h2><p>{p.description}</p></div>}
-        {p.features.length > 0 && <div className="tabsec"><h2>Key features</h2><ul>{p.features.map((f) => <li key={f}>{f}</li>)}</ul></div>}
-        {Object.keys(p.specifications).length > 0 && <div className="tabsec"><h2>Details</h2><dl>{Object.entries(p.specifications).map(([k, val]) => <div key={k}><dt>{k}</dt><dd>{val}</dd></div>)}</dl></div>}
+        <div className="acc">
+          {p.description && <details open><summary>About this product</summary><p>{p.description}</p></details>}
+          {p.features.length > 0 && <details open><summary>Key features</summary><ul>{p.features.map((f) => <li key={f}>{f}</li>)}</ul></details>}
+          {Object.keys(p.specifications).length > 0 && <details><summary>Details</summary><dl>{Object.entries(p.specifications).map(([k, val]) => <div key={k}><dt>{k}</dt><dd>{val}</dd></div>)}</dl></details>}
+          <details><summary>Delivery, payment and returns</summary>
+            <p>Courier delivery to selected states, or free pickup from the shop. You can pay in full online, or part now and the rest in cash on delivery.</p>
+            <p>Returns are accepted only if an item arrives damaged, expired or not as shown. <a href="/policies/returns">Read the returns policy</a>.</p>
+          </details>
+        </div>
         <p className="policy">Returns are accepted only if an item arrives damaged, expired or not as shown. Please record a video when you open the parcel.</p>
       </div>
     </div>
+    {related.length > 0 && (
+      <section className="sec">
+        <div className="sechead"><h2>You may also like</h2><a href={`/?category=${p.category.handle}`}>View all</a></div>
+        <div className="rail">{related.map((x) => <ProductCard key={x.handle} p={x} />)}</div>
+      </section>
+    )}
     <Reviews handle={p.handle} />
     <Trust />
     <RecentlyViewed exclude={p.handle} />

@@ -1,15 +1,24 @@
 'use client';
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { rupees } from '../lib/format';
 import { useCart } from './CartProvider';
 import { remember } from '../lib/wishlist';
 import WishButton from './WishButton';
 import { Icon } from './Icons';
 
 /** Add to cart, Buy now, wishlist and share. Also remembers the product for "Recently viewed". */
-export default function BuyBox({ variantId, inStock, handle, title }) {
+export default function BuyBox({ variantId, inStock, handle, title, price, mrp }) {
+  const box = useRef(null);
+  const [stuck, setStuck] = useState(false);
   const { qtyOf, add, setQty, busy } = useCart();
   const q = qtyOf(variantId);
   useEffect(() => { remember(handle); }, [handle]);
+  useEffect(() => {
+    if (!box.current || !('IntersectionObserver' in window)) return;
+    const io = new IntersectionObserver(([e]) => setStuck(!e.isIntersecting && e.boundingClientRect.top < 130), { threshold: 0, rootMargin: '-120px 0px 0px 0px' });
+    io.observe(box.current);
+    return () => io.disconnect();
+  }, []);
 
   async function buyNow() {
     if (q === 0) await add(variantId);
@@ -21,7 +30,8 @@ export default function BuyBox({ variantId, inStock, handle, title }) {
   }
 
   return (
-    <div className="buy">
+    <>
+    <div className="buy" ref={box}>
       {!inStock ? <button disabled>Out of stock</button> : (
         <>
           {q === 0 ? (
@@ -39,5 +49,13 @@ export default function BuyBox({ variantId, inStock, handle, title }) {
       <WishButton handle={handle} className="sharebtn wishp" />
       <button className="sharebtn" aria-label="Share" onClick={share}><Icon name="share" size={18} /></button>
     </div>
+    {inStock && (
+      <div className={`stickybuy${stuck ? ' show' : ''}`} aria-hidden={!stuck}>
+        <div><strong>{rupees(price)}</strong>{mrp > price && <s>{rupees(mrp)}</s>}<span className="small muted">{title}</span></div>
+        {q === 0 ? <button tabIndex={stuck ? 0 : -1} disabled={busy} onClick={() => add(variantId)}>Add to cart</button>
+          : <a className="btn" tabIndex={stuck ? 0 : -1} href="/cart">View cart ({q})</a>}
+      </div>
+    )}
+    </>
   );
 }
