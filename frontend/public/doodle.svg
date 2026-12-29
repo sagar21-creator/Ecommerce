@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<g stroke="#0b7a6b" stroke-width="1.6" opacity=".16">
+<!-- pump bottle -->
+<g transform="translate(24 28) rotate(-8 20 40)"><rect x="6" y="26" width="28" height="48" rx="8"/><path d="M14 26v-8h12v8M20 18v-8h12M14 44h12M14 52h12"/></g>
+<!-- lipstick -->
+<g transform="translate(150 20) rotate(12 12 40)"><rect x="2" y="42" width="22" height="30" rx="3"/><rect x="5" y="30" width="16" height="12"/><path d="M5 30l3-14c2-4 8-4 10 0l3 14z"/></g>
+<!-- jar -->
+<g transform="translate(236 40)"><rect x="4" y="22" width="52" height="34" rx="9"/><rect x="0" y="8" width="60" height="14" rx="5"/><path d="M14 40h32"/></g>
+<!-- sun -->
+<g transform="translate(40 168)"><circle cx="24" cy="24" r="10"/><path d="M24 2v6M24 40v6M2 24h6M40 24h6M8.5 8.5l4 4M35.5 35.5l4 4M39.5 8.5l-4 4M12.5 35.5l-4 4"/></g>
+<!-- leaf sprig -->
+<g transform="translate(130 150) rotate(-18 30 40)"><path d="M30 76V10"/><path d="M30 60c-16 0-22-12-20-22 14 0 20 8 20 22zM30 44c14 0 20-12 18-22-14 0-18 10-18 22zM30 28c-10-2-14-10-12-18 10 2 12 10 12 18z"/></g>
+<!-- capsule -->
+<g transform="translate(236 168) rotate(-35 30 14)"><rect x="0" y="2" width="60" height="26" rx="13"/><path d="M30 2v26"/></g>
+<!-- droplets -->
+<g transform="translate(26 252)"><path d="M18 2c8 10 12 16 12 22a12 12 0 0 1-24 0c0-6 4-12 12-22z"/><path d="M52 22c5 6 8 10 8 14a8 8 0 0 1-16 0c0-4 3-8 8-14z"/></g>
+<!-- heart -->
+<g transform="translate(150 256)"><path d="M24 40C6 26 2 16 8 8c5-6 13-4 16 3 3-7 11-9 16-3 6 8 2 18-16 32z"/></g>
+<!-- squiggle -->
+<path d="M222 270c8-10 16 10 24 0s16 10 24 0 16 10 24 0"/>
+<!-- tiny marks -->
+<circle cx="110" cy="112" r="3"/><circle cx="296" cy="124" r="3"/><circle cx="200" cy="214" r="3"/><circle cx="14" cy="130" r="2.5"/>
+<path d="M205 118v10M200 123h10M95 214v10M90 219h10M300 296v8M296 300h8"/>
+</g>
+<!-- marigold sparkles -->
+<g fill="#ffb400" stroke="none" opacity=".3">
+<path d="M96 70l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/><path d="M286 96l2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5z"/><path d="M210 296l2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5z"/><circle cx="12" cy="236" r="3"/><circle cx="140" cy="300" r="2.5"/>
+</g>
+</svg>
