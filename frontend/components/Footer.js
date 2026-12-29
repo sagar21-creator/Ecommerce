@@ -10,7 +10,8 @@ export default function Footer({ categories = [], collections = [] }) {
           <div><h4>Help</h4><a href="/account/orders">My orders</a><a href="/wishlist">Wishlist</a><a href="/policies/shipping">Shipping and delivery</a><a href="/policies/returns">Returns and refunds</a><a href="/policies/contact">Contact us</a></div>
           <div><h4>Company</h4><a href="/policies/terms">Terms of use</a><a href="/policies/privacy">Privacy policy</a><a href="/policies/grievance">Grievance officer</a></div>
         </div>
-        <p className="small copy">© {new Date().getFullYear()} {SHOP.name}. All rights reserved.</p>
+        <p className="small credit">Banner photos by Ela De Pure, Maria Lupan and Shruti Mishra on Unsplash.</p>
+        <p className="small fcopy">© {new Date().getFullYear()} {SHOP.name}. All rights reserved.</p>
       </div>
     </footer>
   );

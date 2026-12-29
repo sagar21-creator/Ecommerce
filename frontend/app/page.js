@@ -12,6 +12,14 @@ const SEASONS = [
   { handle: 'autumn-repair-pack', tone: 'autumn', eyebrow: 'Autumn repair pack', title: 'Repair and renew', note: 'Serums and hair repair', cta: 'Shop now' },
   { handle: 'health-immunity', tone: 'health', eyebrow: 'Health and vitamins', title: 'Your daily vitamins', note: 'NOW Foods and Centrum', cta: 'Shop now' },
 ];
+// Free-to-use Unsplash photos (Unsplash License). If one ever fails to load, the banner keeps its plain colour.
+const U = (id) => `https://images.unsplash.com/${id}?auto=format&fit=crop&q=70&w=1600`;
+const PHOTOS = {
+  winter: U('photo-1774620714979-2c258294fa48'),
+  summer: U('photo-1741896136777-deb999cab264'),
+  autumn: U('photo-1774620714979-2c258294fa48'),
+  health: U('photo-1734607402878-eeb4233cea86'),
+};
 const ART = Object.fromEntries(SEASONS.map((x) => [x.handle, x.tone]));
 const safe = (path) => api(path).then((r) => r || null).catch(() => null);
 
@@ -50,8 +58,8 @@ export default async function Home({ searchParams }) {
     : category ? categories.find((c) => c.handle === category)?.name || 'Products' : 'All products';
 
   const slides = packs.length
-    ? packs.map((x, i) => ({ ...x, art: `/sample/banner-${x.tone}.svg`, href: `/?collection=${x.handle}`, images: (packItems[i]?.items || []).map((p) => p.image).filter(Boolean) }))
-    : [{ tone: 'winter', eyebrow: "Today's deals", title: deals[0] ? `Up to ${deals[0].discountPercent}% off` : 'Fresh arrivals', cta: 'Shop deals', href: '#deals', art: '/sample/banner-winter.svg', images: items.slice(0, 3).map((p) => p.image).filter(Boolean) }];
+    ? packs.map((x, i) => ({ ...x, art: PHOTOS[x.tone], href: `/?collection=${x.handle}`, images: (packItems[i]?.items || []).map((p) => p.image).filter(Boolean) }))
+    : [{ tone: 'winter', eyebrow: "Today's deals", title: deals[0] ? `Up to ${deals[0].discountPercent}% off` : 'Fresh arrivals', cta: 'Shop deals', href: '#deals', art: PHOTOS.winter, images: items.slice(0, 3).map((p) => p.image).filter(Boolean) }];
 
   const best = featuredItems[railHandles.indexOf('best-sellers')]?.items || [];
   const savings = [...items].filter((p) => p.inStock && p.discountPercent > 0).sort((a, b) => b.discountPercent - a.discountPercent).slice(0, 6);

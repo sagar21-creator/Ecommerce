@@ -32,8 +32,8 @@ export default function Hero({ slides }) {
       <div className="promos" ref={track} onScroll={onScroll} aria-label="Offers" tabIndex={0}
         onKeyDown={(e) => { if (e.key === 'ArrowRight') go(i + 1); if (e.key === 'ArrowLeft') go(i - 1); }}>
         {slides.map((s) => (
-          <div key={s.title} className={`promo-card ${s.tone}`}>
-            {s.art && <img className="bg" src={s.art} alt="" />}
+          <div key={s.title} className={`promo-card ${s.tone}${s.art?.startsWith('http') ? ' photo' : ''}`}>
+            {s.art && <img className="bg" src={s.art} alt="" loading={s.tone === 'winter' ? 'eager' : 'lazy'} referrerPolicy="no-referrer" />}
             <div className="copy"><p>{s.eyebrow}</p><h2>{s.title}</h2>{s.note && <span className="note">{s.note}</span>}<a href={s.href}>{s.cta}</a></div>
             {s.images?.length > 0 && <div className="stack">{s.images.slice(0, 3).map((src) => <img key={src} src={src} alt="" />)}</div>}
           </div>
