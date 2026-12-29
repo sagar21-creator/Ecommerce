@@ -1,15 +1,15 @@
-import { SHOP, DELIVERY } from './site';
+import { SHOP } from './site';
 
 const p = (...t) => t;
 
 /** Plain-language policy text. Have a lawyer or CA read it before you start selling. */
-export function policies() {
+export function policies(DELIVERY) {
   const contact = `${SHOP.name}, ${SHOP.address}. Email ${SHOP.email}. Phone ${SHOP.phone}.`;
   return {
     shipping: {
       title: 'Shipping and delivery',
       body: p(
-        ['Where we deliver', `We currently deliver by courier only in ${DELIVERY.states}. You can also pick up your order from the shop at no cost.`],
+        ['Where we deliver', `${DELIVERY.stateList.length ? `We currently deliver by courier only in ${DELIVERY.states}.` : 'We deliver by courier across India.'} You can also pick up your order from the shop at no cost.`],
         ['Delivery charges', `Delivery is free on orders above Rs. ${DELIVERY.freeAbove.toLocaleString('en-IN')}. Below that, a flat delivery fee of Rs. ${DELIVERY.fee} applies. You see the exact amount at checkout before you pay.`],
         ['Dispatch and time', 'We pack your order after payment is confirmed and hand it to the courier. We email you the courier name and tracking number when it ships. Delivery time depends on the courier and your location, so we do not promise a fixed number of minutes or hours.'],
         ['Cash on delivery', 'Part of the order must be paid online. The rest, up to the limit shown at checkout, can be paid in cash when the parcel arrives.'],

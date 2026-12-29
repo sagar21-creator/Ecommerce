@@ -1,6 +1,6 @@
 package com.example.shop.order;
 
-import com.example.shop.ShopProperties;
+import com.example.shop.ShopSettings;
 import com.example.shop.cart.CartService;
 import com.example.shop.common.ResourceNotFoundException;
 import com.example.shop.notify.TrackingLinks;
@@ -29,13 +29,13 @@ public class OrderService {
 
     private final JdbcClient jdbc;
     private final CartService carts;
-    private final ShopProperties shop;
+    private final ShopSettings shop;
     private final JsonMapper json;
     private final String secret;
     private final TrackingProperties tracking;
     private final int returnWindowDays;
 
-    public OrderService(JdbcClient jdbc, CartService carts, ShopProperties shop, JsonMapper json,
+    public OrderService(JdbcClient jdbc, CartService carts, ShopSettings shop, JsonMapper json,
                         TrackingProperties tracking,
                         @Value("${app.order-secret}") String secret,
                         @Value("${app.return-window-days:3}") int returnWindowDays) {

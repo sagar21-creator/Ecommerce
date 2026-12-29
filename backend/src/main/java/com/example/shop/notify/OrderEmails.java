@@ -1,6 +1,6 @@
 package com.example.shop.notify;
 
-import com.example.shop.ShopProperties;
+import com.example.shop.ShopSettings;
 import com.example.shop.admin.OrderStatusChanged;
 import com.example.shop.order.OrderTokens;
 import com.example.shop.returns.ReturnEvents;
@@ -21,11 +21,11 @@ public class OrderEmails {
     private final JdbcClient jdbc;
     private final Mailer mailer;
     private final TrackingProperties tracking;
-    private final ShopProperties shop;
+    private final ShopSettings shop;
     private final String appUrl, secret, support;
     private final int windowDays;
 
-    public OrderEmails(JdbcClient jdbc, Mailer mailer, TrackingProperties tracking, ShopProperties shop,
+    public OrderEmails(JdbcClient jdbc, Mailer mailer, TrackingProperties tracking, ShopSettings shop,
                        @Value("${app.url}") String appUrl, @Value("${app.order-secret}") String secret,
                        @Value("${app.support-email:}") String support, @Value("${app.return-window-days:3}") int windowDays) {
         this.jdbc = jdbc;

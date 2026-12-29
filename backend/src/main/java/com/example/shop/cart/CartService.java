@@ -35,13 +35,12 @@ public class CartService {
 
     private final JdbcClient jdbc;
     private final JsonMapper json;
-    private final BigDecimal freeShippingAbove;
+    private final com.example.shop.ShopSettings shop;
 
-    public CartService(JdbcClient jdbc, JsonMapper json,
-                       @Value("${shop.free-shipping-above:1499}") BigDecimal freeShippingAbove) {
+    public CartService(JdbcClient jdbc, JsonMapper json, com.example.shop.ShopSettings shop) {
         this.jdbc = jdbc;
         this.json = json;
-        this.freeShippingAbove = freeShippingAbove;
+        this.shop = shop;
     }
 
     // ---------- finding the cart ----------
@@ -213,6 +212,7 @@ public class CartService {
     private CartView build(List<Line> lines, BigDecimal subtotal, BigDecimal discount, String code, String message) {
         int count = lines.stream().mapToInt(l -> Math.min(l.quantity(), l.stock())).sum();
         var total = subtotal.subtract(discount);
+        var freeShippingAbove = shop.freeShippingAbove();
         var toFree = freeShippingAbove.subtract(total).max(BigDecimal.ZERO).setScale(0, RoundingMode.CEILING);
         return new CartView(lines, count, subtotal, discount, total, code, message, freeShippingAbove, toFree);
     }

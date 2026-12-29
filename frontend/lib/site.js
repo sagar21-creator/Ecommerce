@@ -9,4 +9,16 @@ export const SHOP = {
   officer: process.env.GRIEVANCE_OFFICER || '[add the name of your grievance officer]',
 };
 // Keep in step with shop.free-shipping-above and shop.shipping-fee in application.yml until these move to admin settings.
-export const DELIVERY = { freeAbove: 1499, fee: 79, states: process.env.DELIVERY_STATES || 'Maharashtra' };
+import { api } from './api';
+
+const STATES = process.env.DELIVERY_STATES || 'Maharashtra';
+export const DELIVERY = { freeAbove: 1499, fee: 79, states: STATES, stateList: STATES.split(',').map((x) => x.trim()).filter(Boolean) };
+
+/** Live delivery rules from the shop settings (admin). Falls back to the env constants if the backend is unreachable. */
+export async function getDelivery() {
+  try {
+    const d = await api('/api/shop');
+    if (d) return { freeAbove: Number(d.freeShippingAbove), fee: Number(d.shippingFee), stateList: d.allowedStates, states: d.allowedStates.length ? d.allowedStates.join(', ') : 'all states' };
+  } catch { /* use the defaults */ }
+  return DELIVERY;
+}

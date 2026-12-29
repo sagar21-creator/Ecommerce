@@ -3,8 +3,8 @@ import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 
 const LINKS = [['/admin', 'Dashboard', true], ['/admin/orders', 'Orders'], ['/admin/returns', 'Returns'],
-  ['/admin/products', 'Products', true], ['/admin/inventory', 'Inventory', true], ['/admin/customers', 'Customers', true], ['/admin/reports', 'Reports', true], ['/admin/banners', 'Banners', true], ['/admin/reviews', 'Reviews', true], ['/admin/collections', 'Collections', true], ['/admin/coupons', 'Coupons', true], ['/admin/staff', 'Staff', true]];
-const OWNER_ONLY = ['/admin', '/admin/products', '/admin/inventory', '/admin/customers', '/admin/reports', '/admin/banners', '/admin/reviews', '/admin/collections', '/admin/coupons', '/admin/staff'];
+  ['/admin/products', 'Products', true], ['/admin/inventory', 'Inventory', true], ['/admin/customers', 'Customers', true], ['/admin/reports', 'Reports', true], ['/admin/banners', 'Banners', true], ['/admin/reviews', 'Reviews', true], ['/admin/collections', 'Collections', true], ['/admin/coupons', 'Coupons', true], ['/admin/settings', 'Settings', true], ['/admin/staff', 'Staff', true]];
+const OWNER_ONLY = ['/admin', '/admin/products', '/admin/inventory', '/admin/customers', '/admin/reports', '/admin/banners', '/admin/reviews', '/admin/collections', '/admin/coupons', '/admin/settings', '/admin/staff'];
 
 export default function AdminShell({ children }) {
   const [me, setMe] = useState(undefined);

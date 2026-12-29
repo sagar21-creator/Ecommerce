@@ -12,7 +12,7 @@ import CategoryNav from '../components/CategoryNav';
 import { Icon } from '../components/Icons';
 import { api } from '../lib/api';
 
-import { SITE_URL, SHOP } from '../lib/site';
+import { SITE_URL, SHOP, getDelivery } from '../lib/site';
 
 export const metadata = {
   metadataBase: new URL(SITE_URL),
@@ -28,6 +28,7 @@ const HIDDEN = ['skin-routine'];
 
 export default async function RootLayout({ children }) {
   const [categories, allCollections] = await Promise.all([safe('/api/categories'), safe('/api/collections')]);
+  const delivery = await getDelivery();
   const collections = allCollections.filter((c) => !HIDDEN.includes(c.handle));
   return (
     <html lang="en">
@@ -45,7 +46,7 @@ export default async function RootLayout({ children }) {
           <PromoStrip />
           <CategoryNav categories={categories} collections={collections} />
           <main>{children}</main>
-          <Footer categories={categories} collections={collections} />
+          <Footer categories={categories} collections={collections} delivery={delivery} />
           <CartBar />
           <Toast />
           <Fx />

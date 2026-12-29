@@ -3,7 +3,7 @@ import Stars from '../../../components/Stars';
 import PinCheck from '../../../components/PinCheck';
 import Trust from '../../../components/Trust';
 import { notFound, permanentRedirect } from 'next/navigation';
-import { SITE_URL, SHOP } from '../../../lib/site';
+import { SITE_URL, SHOP, getDelivery } from '../../../lib/site';
 import { api, rupees } from '../../../lib/api';
 import BuyBox from '../../../components/BuyBox';
 import Gallery from '../../../components/Gallery';
@@ -77,7 +77,7 @@ export default async function ProductPage({ params, searchParams }) {
         )}
         <p><b style={{ color: chosen.inStock ? 'var(--ok)' : 'var(--bad)' }}>{chosen.inStock ? 'In stock' : 'Out of stock'}</b></p>
         <BuyBox variantId={chosen.id} inStock={chosen.inStock} handle={p.handle} title={p.title} />
-        <PinCheck />
+        <PinCheck states={(await getDelivery()).stateList} />
         <ul className="perks">
           <li><Icon name="truck" size={18} />Courier delivery or free pickup from the shop</li>
           <li><Icon name="shield" size={18} />Pay in full, or part now and the rest on delivery</li>

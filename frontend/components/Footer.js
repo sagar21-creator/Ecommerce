@@ -1,19 +1,19 @@
-import { SHOP, DELIVERY } from '../lib/site';
+import { SHOP } from '../lib/site';
 
-const PROMISES = [
+const promises = (d) => [
   ['✓', 'Genuine products'],
-  ['₹', `Free delivery above ₹${DELIVERY.freeAbove.toLocaleString('en-IN')}`],
+  ['₹', `Free delivery above ₹${d.freeAbove.toLocaleString('en-IN')}`],
   ['↺', 'Easy returns for damaged items'],
   ['🔒', 'Secure checkout'],
 ];
 
-export default function Footer({ categories = [], collections = [] }) {
+export default function Footer({ categories = [], collections = [], delivery }) {
   const links = [...collections.slice(0, 3), ...categories].slice(0, 7);
   return (
     <footer>
       <div className="foot-in">
         <div className="fpromise">
-          {PROMISES.map(([i, t]) => <div key={t}><i aria-hidden="true">{i}</i><span>{t}</span></div>)}
+          {promises(delivery).map(([i, t]) => <div key={t}><i aria-hidden="true">{i}</i><span>{t}</span></div>)}
         </div>
         <div className="foot-top">
           <div className="fbrand">

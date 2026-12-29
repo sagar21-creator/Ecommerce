@@ -4,15 +4,17 @@ import { useEffect, useState } from 'react';
 // Courier is limited to Maharashtra for now (PIN codes 400001 to 445999). Everyone can pick up from the shop.
 const inMaharashtra = (pin) => { const n = Number(pin); return n >= 400001 && n <= 445999; };
 
-export default function PinCheck() {
+export default function PinCheck({ states = ['Maharashtra'] }) {
+  // Only Maharashtra can be told apart by PIN range. An empty list means courier goes everywhere.
+  const covered = (pin) => states.length === 0 || (states.some((x) => x.toLowerCase() === 'maharashtra') && inMaharashtra(pin));
   const [pin, setPin] = useState('');
   const [res, setRes] = useState(null);
-  useEffect(() => { try { const s = localStorage.getItem('pin'); if (s) { setPin(s); setRes(inMaharashtra(s) ? 'yes' : 'no'); } } catch { /* storage blocked */ } }, []);
+  useEffect(() => { try { const s = localStorage.getItem('pin'); if (s) { setPin(s); setRes(covered(s) ? 'yes' : 'no'); } } catch { /* storage blocked */ } }, []);
 
   function check(e) {
     e.preventDefault();
     if (!/^\d{6}$/.test(pin)) { setRes('bad'); return; }
-    setRes(inMaharashtra(pin) ? 'yes' : 'no');
+    setRes(covered(pin) ? 'yes' : 'no');
     try { localStorage.setItem('pin', pin); } catch { /* storage blocked */ }
   }
   return (
