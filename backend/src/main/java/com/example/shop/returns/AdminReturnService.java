@@ -26,7 +26,10 @@ public class AdminReturnService {
     private final JsonMapper json;
     private final ApplicationEventPublisher events;
 
-    public AdminReturnService(JdbcClient jdbc, JsonMapper json, ApplicationEventPublisher events) {
+    private final com.example.shop.admin.AuditLog audit;
+
+    public AdminReturnService(JdbcClient jdbc, JsonMapper json, ApplicationEventPublisher events, com.example.shop.admin.AuditLog audit) {
+        this.audit = audit;
         this.jdbc = jdbc;
         this.json = json;
         this.events = events;
@@ -87,6 +90,7 @@ public class AdminReturnService {
             jdbc.sql("update variant set stock = stock + :q where id = :v").param("q", qty).param("v", cur[2]).update();
             jdbc.sql("insert into stock_movement(variant_id, quantity, reason) values (:v, :q, 'RETURN')").param("v", cur[2]).param("q", qty).update();
         }
+        audit.record("RETURN_DECISION", "return", id, java.util.Map.of("orderNo", (String) cur[5], "status", d.status(), "refund", String.valueOf(refund), "restock", restock));
         events.publishEvent(new ReturnEvents.Decided((String) cur[5], (String) cur[4], d.status(), note));
         return jdbc.sql(SQL + " where r.id = :id").param("id", id).query((rs, n) -> row(rs)).single();
     }

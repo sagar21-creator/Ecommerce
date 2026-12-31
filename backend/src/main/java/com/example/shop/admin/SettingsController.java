@@ -23,8 +23,10 @@ public class SettingsController {
 
     private final ShopSettings settings;
     private final JdbcClient jdbc;
+    private final AuditLog audit;
 
-    public SettingsController(ShopSettings settings, JdbcClient jdbc) {
+    public SettingsController(ShopSettings settings, JdbcClient jdbc, AuditLog audit) {
+        this.audit = audit;
         this.settings = settings;
         this.jdbc = jdbc;
     }
@@ -47,6 +49,7 @@ public class SettingsController {
 
     @PutMapping("/api/admin/settings")
     public Settings save(@Valid @RequestBody Form f) {
+        var before = current();
         put("freeShippingAbove", f.freeShippingAbove().toPlainString());
         put("shippingFee", f.shippingFee().toPlainString());
         put("allowedStates", String.join(",", f.allowedStates().stream().map(String::trim).toList()));
@@ -55,7 +58,9 @@ public class SettingsController {
         put("codMaxOrder", f.codMaxOrder().toPlainString());
         put("pickupAddress", f.pickupAddress().trim());
         settings.refresh();
-        return current();
+        var after = current();
+        audit.record("SETTINGS_CHANGED", "settings", null, java.util.Map.of("before", before.toString(), "after", after.toString()));
+        return after;
     }
 
     private void put(String key, String value) {

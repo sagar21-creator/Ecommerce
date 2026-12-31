@@ -15,8 +15,10 @@ public class AdminReviewController {
     public record Row(long id, String product, String handle, String author, int rating, String title, String body, String status, OffsetDateTime createdAt) {}
 
     private final JdbcClient jdbc;
+    private final AuditLog audit;
 
-    public AdminReviewController(JdbcClient jdbc) {
+    public AdminReviewController(JdbcClient jdbc, AuditLog audit) {
+        this.audit = audit;
         this.jdbc = jdbc;
     }
 
@@ -37,5 +39,6 @@ public class AdminReviewController {
         if (!"APPROVED".equals(s) && !"REJECTED".equals(s) && !"PENDING".equals(s)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         int n = jdbc.sql("update review set status = :s, decided_at = now() where id = :id").param("s", s).param("id", id).update();
         if (n == 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        audit.record("REVIEW_" + s, "review", id, Map.of());
     }
 }

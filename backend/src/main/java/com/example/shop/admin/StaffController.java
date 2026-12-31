@@ -27,7 +27,10 @@ public class StaffController {
     private final JdbcClient jdbc;
     private final FindByIndexNameSessionRepository<? extends Session> sessions;
 
-    public StaffController(JdbcClient jdbc, FindByIndexNameSessionRepository<? extends Session> sessions) {
+    private final AuditLog audit;
+
+    public StaffController(JdbcClient jdbc, FindByIndexNameSessionRepository<? extends Session> sessions, AuditLog audit) {
+        this.audit = audit;
         this.jdbc = jdbc;
         this.sessions = sessions;
     }
@@ -48,6 +51,7 @@ public class StaffController {
         if (!(Boolean) u[2]) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This person has not confirmed their email yet. Ask them to open the confirmation email, or sign in with Google.");
         if ("OWNER".equals(u[1])) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This account is already the owner.");
         jdbc.sql("update app_user set role = 'STAFF' where id = :id").param("id", u[0]).update();
+        audit.record("STAFF_ADDED", "user", (Long) u[0], java.util.Map.of("email", email));
         endSessions(email);
         return list();
     }
@@ -58,6 +62,7 @@ public class StaffController {
         var email = jdbc.sql("select email from app_user where id = :id and role = 'STAFF'").param("id", id).query(String.class).optional()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Staff member not found"));
         jdbc.sql("update app_user set role = 'CUSTOMER' where id = :id").param("id", id).update();
+        audit.record("STAFF_REMOVED", "user", id, java.util.Map.of("email", email));
         endSessions(email);
         return list();
     }

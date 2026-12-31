@@ -30,7 +30,10 @@ public class AdminOrderService {
     private final JsonMapper json;
     private final ApplicationEventPublisher events;
 
-    public AdminOrderService(JdbcClient jdbc, JsonMapper json, ApplicationEventPublisher events) {
+    private final AuditLog audit;
+
+    public AdminOrderService(JdbcClient jdbc, JsonMapper json, ApplicationEventPublisher events, AuditLog audit) {
+        this.audit = audit;
         this.jdbc = jdbc;
         this.json = json;
         this.events = events;
@@ -126,6 +129,7 @@ public class AdminOrderService {
             jdbc.sql("update orders set delivered_at = now() where id = :id").param("id", o.id()).update();
             jdbc.sql("update shipment set status = 'DELIVERED', delivered_at = now() where order_id = :id").param("id", o.id()).update();
         }
+        audit.record("ORDER_STATUS", "order", o.id(), java.util.Map.of("orderNo", orderNo, "from", o.status(), "to", to));
         events.publishEvent(new OrderStatusChanged(orderNo, o.status(), to));
         return detail(orderNo);
     }
