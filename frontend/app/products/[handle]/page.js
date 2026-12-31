@@ -1,4 +1,5 @@
 import ProductCard from '../../../components/ProductCard';
+import Bundle from '../../../components/Bundle';
 import Reviews from '../../../components/Reviews';
 import Stars from '../../../components/Stars';
 import PinCheck from '../../../components/PinCheck';
@@ -41,6 +42,7 @@ export default async function ProductPage({ params, searchParams }) {
   if (!chosen) notFound();
 
   const rv = await api(`/api/products/${handle}/reviews`).catch(() => null);
+  const together = chosen.inStock ? await api(`/api/products/${handle}/together`).catch(() => null) : null;
   const related = ((await api(`/api/products?category=${p.category.handle}`).catch(() => null))?.items || []).filter((x) => x.handle !== p.handle && x.inStock).slice(0, 10);
   const inStock = p.variants.some((x) => x.inStock);
   const prices = p.variants.map((x) => Number(x.price));
@@ -97,6 +99,7 @@ export default async function ProductPage({ params, searchParams }) {
         <p className="policy">Returns are accepted only if an item arrives damaged, expired or not as shown. Please record a video when you open the parcel.</p>
       </div>
     </div>
+    {together?.items?.length > 0 && <Bundle basis={together.basis} items={together.items} current={{ title: p.title, image: p.images[0], price: chosen.price, mrp: chosen.mrp, variantId: chosen.id }} />}
     {related.length > 0 && (
       <section className="sec">
         <div className="sechead"><h2>You may also like</h2><a href={`/?category=${p.category.handle}`}>View all</a></div>

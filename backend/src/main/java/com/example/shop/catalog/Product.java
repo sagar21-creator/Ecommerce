@@ -26,6 +26,7 @@ public class Product {
     public Category getCategory() { return category; }
     public String getTitle() { return title; }
     public String getHandle() { return handle; }
+    public String getStatus() { return status; }
     public String getDescription() { return description; }
     public String getBrand() { return brand; }
     public String getFeaturesJson() { return featuresJson; }

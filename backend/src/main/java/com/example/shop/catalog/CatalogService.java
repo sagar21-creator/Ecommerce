@@ -78,6 +78,12 @@ public class CatalogService {
         return new ProductPage(cards(ordered), Math.max(page, 0), (ids.size() + PAGE_SIZE - 1) / PAGE_SIZE);
     }
 
+    /** Cards for these product ids, in this order (products that are not on sale are left out). */
+    public List<ProductCard> cardsByIds(List<Long> ids) {
+        var byId = products.findAllById(ids).stream().filter(p -> "ACTIVE".equals(p.getStatus())).collect(Collectors.toMap(Product::getId, p -> p));
+        return cards(ids.stream().map(byId::get).filter(java.util.Objects::nonNull).toList());
+    }
+
     /** Cards for these products, in this order. Two queries for the whole list, not two per product. */
     private List<ProductCard> cards(List<Product> list) {
         var ids = list.stream().map(Product::getId).toList();

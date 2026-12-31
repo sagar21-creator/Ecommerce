@@ -456,3 +456,29 @@ body:has(.stickybuy.show) .totop,body:has(.stickybuy.show) .wa{bottom:calc(132px
 .pcard .pic{position:relative}
 .rate{position:absolute;left:8px;bottom:8px;z-index:1;display:inline-flex;gap:3px;align-items:center;padding:3px 8px;border-radius:999px;background:#fff;box-shadow:0 1px 6px rgba(15,31,28,.15);font-size:.74rem;font-weight:800}
 .rate i{font-style:normal;color:var(--gold)}
+
+/* Query shelves and bundle */
+.qshelf{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 16px 10px;margin:0 -16px;scrollbar-width:none}
+.qshelf::-webkit-scrollbar{display:none}
+.qt{flex:none;scroll-snap-align:start;width:92px;display:grid;justify-items:center;gap:4px;text-align:center}
+.qt strong{font-size:.82rem;line-height:1.2}.qt small{color:var(--mute);font-size:.72rem}
+.qpic{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:var(--accent-soft);transition:transform .25s}
+.qt.t1 .qpic{background:#fff3d6}.qt.t2 .qpic{background:#e6ecfb}.qt.t3 .qpic{background:#fde4ea}.qt.t4 .qpic{background:#e9f4dd}
+.qpic img{width:78%;height:78%;object-fit:contain;mix-blend-mode:multiply}.qpic b{font-size:1.6rem;color:var(--accent)}
+@media(hover:hover){.qt:hover .qpic{transform:translateY(-3px)}}
+.qshelf.price .qt{width:auto}.qshelf.price .qt .qpic{display:none}
+.qshelf.price .qt{padding:16px 22px;border-radius:16px;background:var(--card);border:1.5px solid var(--ink);align-content:center}
+.qshelf.price .qt strong{font-size:1rem}
+@media(min-width:900px){.qshelf{flex-wrap:wrap;overflow:visible;margin:0;padding:4px 0}.qt{width:112px}.qpic{width:100px;height:100px}}
+.bitems{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.bitems li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px}
+.bitems li.off{opacity:.55}
+.bitems label,.bitems .bcur{display:flex;gap:12px;align-items:center}
+.bitems input{width:20px;height:20px;accent-color:var(--accent);flex:none}
+.bitems .rpic{flex:none;width:56px;height:56px;border-radius:10px;background:var(--surface);display:grid;place-items:center;overflow:hidden}
+.bitems .rpic img{width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply}
+.bname{display:grid;gap:2px;min-width:0}.bname a{font-weight:600;font-size:.9rem}
+@media(min-width:900px){.bitems{grid-template-columns:repeat(3,1fr)}}
+.qshelf.price{display:grid;grid-template-columns:1fr 1fr;overflow:visible;margin:0;padding:4px 0}
+.qshelf.price .qt{width:auto}
+@media(min-width:900px){.qshelf.price{grid-template-columns:repeat(4,1fr)}}
