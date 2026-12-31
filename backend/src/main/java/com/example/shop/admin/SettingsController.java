@@ -19,7 +19,8 @@ public class SettingsController {
                        boolean codEnabled, @Min(0) @Max(100) int codMinPrepaidPercent,
                        @NotNull @DecimalMin("0") @DecimalMax("1000000") BigDecimal codMaxOrder,
                        @NotBlank @Size(max = 300) String pickupAddress) {}
-    public record Public(BigDecimal freeShippingAbove, BigDecimal shippingFee, List<String> allowedStates, boolean codEnabled) {}
+    public record Public(BigDecimal freeShippingAbove, BigDecimal shippingFee, List<String> allowedStates, boolean codEnabled,
+                         int codMinPrepaidPercent, BigDecimal codMaxOrder) {}
 
     private final ShopSettings settings;
     private final JdbcClient jdbc;
@@ -39,7 +40,8 @@ public class SettingsController {
 
     @GetMapping("/api/shop")
     public Public shop() {
-        return new Public(settings.freeShippingAbove(), settings.shippingFee(), settings.allowedStates(), settings.cod().enabled());
+        var c = settings.cod();
+        return new Public(settings.freeShippingAbove(), settings.shippingFee(), settings.allowedStates(), c.enabled(), c.minPrepaidPercent(), c.maxOrder());
     }
 
     @GetMapping("/api/admin/settings")

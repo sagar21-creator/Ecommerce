@@ -42,6 +42,7 @@ export default function Menu({ categories = [], collections = [] }) {
           {categories.map((c) => <a key={c.handle} href={`/?category=${c.handle}`} onClick={close}>{c.name}<Icon name="chevron" size={16} /></a>)}
           <h3>My account</h3>
           <a href="/wishlist" onClick={close}>Wishlist<Icon name="chevron" size={16} /></a>
+          <a href="/help" onClick={close}>Help centre<Icon name="chevron" size={16} /></a>
           <a href="/account/orders" onClick={close}>My orders<Icon name="chevron" size={16} /></a>
           <a href="/cart" onClick={close}>Cart<Icon name="chevron" size={16} /></a>
           <a href="/account" onClick={close}>Sign in or create account<Icon name="chevron" size={16} /></a>
