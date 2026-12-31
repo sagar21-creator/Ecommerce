@@ -49,6 +49,7 @@ export default async function Home({ searchParams }) {
   const items = products.items;
   const browsing0 = !q && !category && !brand && !collection && products.page === 0;
   const browsing = browsing0;
+  const shelves = browsing0 ? await safe('/api/shelves') : null;
   const routine = browsing0 ? await safe('/api/products?collection=skin-routine') : null;
 
   // Season packs drive the banners; two collections also get a product row
@@ -141,14 +142,9 @@ export default async function Home({ searchParams }) {
 
       {browsing && <Statement stats={[{ n: brands.length, label: 'brands' }, { n: categories.length, label: 'categories' }, { n: collections.length, label: 'curated collections' }]} />}
 
-      {browsing && <QueryShelf id="h-ing" title="Shop by ingredient" sub="Look for what is inside" entries={[
-        { label: 'Niacinamide', q: 'niacinamide' }, { label: 'Vitamin C', q: 'vitamin c' }, { label: 'Hyaluronic acid', q: 'hyaluronic' },
-        { label: 'Retinol', q: 'retinol' }, { label: 'Ceramides', q: 'ceramide' }, { label: 'Salicylic acid', q: 'salicylic' }, { label: 'Zinc', q: 'zinc' }]} />}
-      {browsing && <QueryShelf id="h-con" title="Shop by concern" sub="Start from what you want to fix" entries={[
-        { label: 'Dry skin', q: 'dry skin' }, { label: 'Acne', q: 'acne' }, { label: 'Dullness', q: 'brightening' }, { label: 'Sun protection', q: 'spf' },
-        { label: 'Hair care', q: 'hair' }, { label: 'Immunity', q: 'immunity' }, { label: 'Sensitive skin', q: 'sensitive' }]} />}
-      {browsing && <QueryShelf id="h-price" kind="price" title="Shop by price" entries={[
-        { label: 'Under ₹499', q: 'under 499' }, { label: 'Under ₹999', q: 'under 999' }, { label: 'Under ₹1,499', q: 'under 1499' }, { label: 'Under ₹1,999', q: 'under 1999' }]} />}
+      {browsing && <QueryShelf id="h-ing" title="Shop by ingredient" sub="Look for what is inside" entries={shelves?.ingredients} />}
+      {browsing && <QueryShelf id="h-con" title="Shop by concern" sub="Start from what you want to fix" entries={shelves?.concerns} />}
+      {browsing && <QueryShelf id="h-price" kind="price" title="Shop by price" entries={shelves?.prices} />}
 
       {browsing && brands.length > 0 && (
         <section className="sec">

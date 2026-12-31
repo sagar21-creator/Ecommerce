@@ -40,7 +40,8 @@ public class SearchService {
     private List<Doc> docs() {
         if (System.currentTimeMillis() - loadedAt > TTL_MS) {
             docs = jdbc.sql("""
-                    select p.id, c.handle, p.brand, p.title, c.name, p.description,
+                    select p.id, c.handle, p.brand, p.title, c.name,
+                           p.description || ' ' || coalesce(p.features::text, '') || ' ' || coalesce(p.specifications::text, ''),
                            coalesce((select min(v.price) from variant v where v.product_id = p.id and v.active), 0)
                       from product p join category c on c.id = p.category_id where p.status = 'ACTIVE'
                     """).query((rs, i) -> {
