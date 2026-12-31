@@ -27,7 +27,7 @@ export default function Footer({ categories = [], collections = [], delivery }) 
           </div>
           <div className="fcols">
             <div><h4>Shop</h4>{links.map((c) => <a key={c.handle} href={collections.includes(c) ? `/?collection=${c.handle}` : `/?category=${c.handle}`}>{c.name}</a>)}</div>
-            <div><h4>Help</h4><a href="/account/orders">My orders</a><a href="/wishlist">Wishlist</a><a href="/help">Help centre</a><a href="/ingredients">Ingredient guide</a><a href="/policies/shipping">Shipping and delivery</a><a href="/policies/returns">Returns and refunds</a></div>
+            <div><h4>Help</h4><a href="/account/orders">My orders</a><a href="/wishlist">Wishlist</a><a href="/brands">Brands</a><a href="/help">Help centre</a><a href="/ingredients">Ingredient guide</a><a href="/policies/shipping">Shipping and delivery</a><a href="/policies/returns">Returns and refunds</a></div>
             <div><h4>Company</h4><a href="/policies/terms">Terms of use</a><a href="/policies/privacy">Privacy policy</a><a href="/policies/grievance">Grievance officer</a></div>
           </div>
         </div>
