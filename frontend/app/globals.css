@@ -86,7 +86,7 @@ a.btn.inline{display:inline-block}
 .cats::-webkit-scrollbar{display:none}
 .cat{flex:none;display:grid;justify-items:center;gap:7px;width:76px;font-size:.76rem;font-weight:700;text-align:center;line-height:1.2}
 .tile{width:68px;height:68px;border-radius:50%;display:grid;place-items:center;background:var(--t,var(--surface));color:var(--ink);transition:transform .15s;overflow:hidden}
-.tile img{width:100%;height:100%;object-fit:cover}
+.tile img{width:100%;height:100%;object-fit:contain}
 .cat:hover .tile{transform:scale(1.07)}
 .cat:nth-child(4n+1){--t:#dff1ed}.cat:nth-child(4n+2){--t:#ffefbf}.cat:nth-child(4n+3){--t:#e3ecff}.cat:nth-child(4n+4){--t:#fde4dc}
 .mosaic{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -213,7 +213,7 @@ footer p{margin:0 0 6px;font-size:.84rem}.fcopy{margin-top:22px;color:#8f8d87}.c
 .line{display:grid;grid-template-columns:68px 1fr auto;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);align-items:start}
 .line:last-child{border-bottom:0}
 .thumb{aspect-ratio:1;border-radius:12px;background:var(--surface);display:grid;place-items:center;overflow:hidden}
-.thumb b{font-size:1.7rem;color:var(--brand)}.thumb img{width:100%;height:100%;object-fit:cover}
+.thumb b{font-size:1.7rem;color:var(--brand)}.thumb img{width:100%;height:100%;object-fit:contain}
 .info{display:grid;gap:2px;min-width:0;font-size:.92rem}
 .lineend{display:grid;justify-items:end;gap:6px}
 small.bad{color:var(--bad);font-weight:700}
@@ -436,8 +436,6 @@ main{animation:fadein .4s ease-out}
 .acc ul{padding-left:20px}
 .acc details[open]>:not(summary){animation:rise .35s both}
 .zoomable{cursor:zoom-in;overflow:hidden}
-.zoomable img{transition:transform .25s}
-@media(hover:hover){.zoomable:hover img{transform:scale(1.8)}}
 .lightbox{position:fixed;inset:0;z-index:60;background:rgba(15,31,28,.92);display:grid;place-items:center;padding:16px;cursor:zoom-out;animation:fadein .2s}
 .lightbox img{max-width:100%;max-height:90vh;object-fit:contain;background:#fff;border-radius:12px}
 .lightbox button{position:absolute;top:calc(12px + env(safe-area-inset-top));right:14px;width:44px;height:44px;border-radius:50%;padding:0;font-size:1.8rem;background:#fff;color:var(--ink)}
@@ -453,3 +451,8 @@ body:has(.stickybuy.show) .totop,body:has(.stickybuy.show) .wa{bottom:calc(132px
  .detail .gallery{position:sticky;top:96px;align-self:start}
  .detail .gallery .pic{background:#fff;border:1px solid var(--line)}
 }
+
+/* Rating pill on the card photo */
+.pcard .pic{position:relative}
+.rate{position:absolute;left:8px;bottom:8px;z-index:1;display:inline-flex;gap:3px;align-items:center;padding:3px 8px;border-radius:999px;background:#fff;box-shadow:0 1px 6px rgba(15,31,28,.15);font-size:.74rem;font-weight:800}
+.rate i{font-style:normal;color:var(--gold)}

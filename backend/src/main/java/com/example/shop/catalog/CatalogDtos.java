@@ -15,7 +15,8 @@ public final class CatalogDtos {
 
     public record ProductCard(String handle, String title, String image,
                               BigDecimal price, BigDecimal mrp, int discountPercent, boolean inStock,
-                              long variantId, int variantCount, String brand) {}
+                              long variantId, int variantCount, String brand,
+                              Double rating, int ratingCount) {}
 
     public record ProductPage(List<ProductCard> items, int page, int totalPages) {}
 
