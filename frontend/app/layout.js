@@ -4,6 +4,7 @@ import HeaderIcons from '../components/HeaderIcons';
 import PromoStrip from '../components/PromoStrip';
 import BottomNav from '../components/BottomNav';
 import CartBar from '../components/CartBar';
+import { isLive } from '../lib/launch';
 import Fx from '../components/Fx';
 import Toast from '../components/Toast';
 import Menu from '../components/Menu';
@@ -14,8 +15,11 @@ import { api } from '../lib/api';
 
 import { SITE_URL, SHOP, getDelivery } from '../lib/site';
 
+export const dynamic = 'force-dynamic'; // SITE_URL and the shop details are read when the server runs
+
 export const metadata = {
   metadataBase: new URL(SITE_URL),
+  robots: isLive() ? undefined : { index: false, follow: false },
   title: { default: SHOP.name, template: `%s | ${SHOP.name}` },
   description: 'Beauty, personal care and health products, sold directly by the shop.',
   openGraph: { siteName: SHOP.name, type: 'website', locale: 'en_IN' },

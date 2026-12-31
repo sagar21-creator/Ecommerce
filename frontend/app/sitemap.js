@@ -4,7 +4,7 @@ import { allProducts } from '../lib/catalog';
 import { policies } from '../lib/policies';
 import { DELIVERY } from '../lib/site';
 
-export const revalidate = 3600;
+export const dynamic = 'force-dynamic';
 
 export default async function sitemap() {
   const [products, categories, collections] = await Promise.all([

@@ -2,7 +2,7 @@ import { SITE_URL, SHOP } from '../../../lib/site';
 import { api } from '../../../lib/api';
 import { allProducts } from '../../../lib/catalog';
 
-export const revalidate = 3600;
+export const dynamic = 'force-dynamic';
 
 const x = (s) => String(s ?? '').replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' }[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
 const abs = (u) => (u.startsWith('http') ? u : SITE_URL + u);

@@ -67,6 +67,7 @@ docker compose -f docker-compose.prod.yml up -d --build
 Database changes apply by themselves when the backend starts.
 
 ## Before you take real orders
+- [ ] Search engines: the site keeps itself hidden from Google until `SHOP_NAME`, `SHOP_EMAIL`, `SHOP_PHONE`, `SHOP_ADDRESS` and `GRIEVANCE_OFFICER` are filled in and `DOMAIN` is a real domain. Check the server log after starting: it lists anything still missing.
 - [ ] Real shop name, address, phone, email and grievance officer in `.env`
 - [ ] Policy pages read by a lawyer or CA
 - [ ] Real products you are allowed to sell, with your own photos
