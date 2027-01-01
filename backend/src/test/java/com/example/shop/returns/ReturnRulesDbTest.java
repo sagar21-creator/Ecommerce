@@ -58,4 +58,21 @@ class ReturnRulesDbTest {
         int rows = jdbc.sql("select count(*) from return_request where order_item_id = :i").param("i", m.itemId()).query(Integer.class).single();
         assertEquals(1, rows);
     }
+
+    @Autowired AdminReturnService admin;
+
+    /** R-07 */
+    @Test
+    void refundCannotExceedWhatWasPaidAfterTheCoupon() {
+        var m = deliveredOrder("T-R07", 2, 500, 200);       // subtotal 1000, coupon 200
+        long rid = jdbc.sql("""
+                insert into return_request(order_item_id, order_id, quantity, reason, evidence_urls)
+                select :i, o.id, 1, 'DAMAGED', '[]'::jsonb from orders o where o.order_no = :n returning id
+                """).param("i", m.itemId()).param("n", m.orderNo()).query(Long.class).single();
+        var tooMuch = assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> admin.decide(rid, new AdminReturnService.Decision("REFUNDED", null, false, new java.math.BigDecimal("500.00"))));
+        assertTrue(tooMuch.getReason().contains("400"), tooMuch.getReason());
+        var row = admin.decide(rid, new AdminReturnService.Decision("REFUNDED", null, false, null));
+        assertEquals(0, new java.math.BigDecimal("400.00").compareTo(row.refundAmount()));
+    }
 }

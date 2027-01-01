@@ -1,3 +1,19 @@
+        BigDecimal refund = null;
+        if (d.status().equals("REFUNDED")) {
+            var subtotal = (BigDecimal) cur[8];
+            var discount = (BigDecimal) cur[9];
+            // what was really paid for these units: the price minus the coupon share
+            var limit = RefundMath.maxRefund(unit, qty, subtotal, discount);
+            // and never more than was paid for the whole item line, counting refunds already given for it
+            var lineNet = RefundMath.maxRefund(unit, (Integer) cur[7], subtotal, discount);
+            var already = jdbc.sql("select coalesce(sum(refund_amount), 0) from return_request where order_item_id = :i and status = 'REFUNDED' and id <> :id")
+                    .param("i", cur[10]).param("id", id).query(BigDecimal.class).single();
+            limit = limit.min(lineNet.subtract(already));
+            refund = d.refundAmount() != null ? d.refundAmount() : limit;
+            if (refund.signum() <= 0 || refund.compareTo(limit) > 0) {
+                throw bad("Refund must be more than 0 and at most " + limit.max(BigDecimal.ZERO).toPlainString() + " (the price paid, after any coupon discount)");
+            }
+        }
 package com.example.shop.returns;
 
 import java.math.BigDecimal;
@@ -58,10 +74,10 @@ public class AdminReturnService {
     @Transactional
     public Row decide(long id, Decision d) {
         if (!NEXT.contains(d.status())) throw bad("Choose approve, reject or refunded");
-        var cur = jdbc.sql("select r.status, r.quantity, i.variant_id, i.unit_price, i.title, o.order_no, r.restock from return_request r " +
+        var cur = jdbc.sql("select r.status, r.quantity, i.variant_id, i.unit_price, i.title, o.order_no, r.restock, i.quantity, o.subtotal, o.discount, r.order_item_id from return_request r " +
                         "join order_item i on i.id = r.order_item_id join orders o on o.id = r.order_id where r.id = :id for update of r")
                 .param("id", id).query((rs, n) -> new Object[] {rs.getString(1), rs.getInt(2), rs.getLong(3), rs.getBigDecimal(4),
-                        rs.getString(5), rs.getString(6), rs.getBoolean(7)}).optional()
+                        rs.getString(5), rs.getString(6), rs.getBoolean(7), rs.getInt(8), rs.getBigDecimal(9), rs.getBigDecimal(10), rs.getLong(11)}).optional()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         var from = (String) cur[0];
         int qty = (Integer) cur[1];
