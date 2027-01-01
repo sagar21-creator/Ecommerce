@@ -46,4 +46,15 @@ class BankMatcherTest {
         assertEquals("412345678901", BankMatcher.alertUtr(t));
         assertFalse(BankMatcher.isCredit("Rs.499.37 debited from A/c XX1234 UPI Ref 412345678901"));
     }
+
+    /** R-01 */
+    @Test
+    void debitLinesNeverMatch() {
+        var waiting = List.of(open("SH-A", "499.37", "412345678901"), open("SH-B", "250.10", null));
+        assertTrue(BankMatcher.match(List.of("UPI/DR/412345678901/SHOP/OKBANK,499.37,,12000.00"), waiting).isEmpty());
+        assertTrue(BankMatcher.match(List.of("01/01/27 Debit UPI 250.10 to RAHUL"), waiting).isEmpty());
+        assertTrue(BankMatcher.match(List.of("WITHDRAWAL 250.10"), waiting).isEmpty());
+        // the same amounts on credit lines still match
+        assertEquals(1, BankMatcher.match(List.of("UPI/CR/412345678901/RAHUL,499.37,,12000.00"), waiting).size());
+    }
 }

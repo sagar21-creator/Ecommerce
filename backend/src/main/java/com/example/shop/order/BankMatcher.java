@@ -35,7 +35,7 @@ public final class BankMatcher {
         var out = new ArrayList<Match>();
         var used = new ArrayList<String>();
         for (var raw : lines) {
-            if (raw.isBlank()) continue;
+            if (raw.isBlank() || isDebit(raw)) continue;      // money that left the account never pays an order
             var line = parse(raw);
             for (var o : open) {
                 if (used.contains(o.orderNo())) continue;
@@ -51,6 +51,13 @@ public final class BankMatcher {
             }
         }
         return out;
+    }
+
+    private static final Pattern DEBIT = Pattern.compile("(?i)(?<![a-z])(dr|debit|debited|withdrawal|withdrawn|wdl|paid to|sent to)(?![a-z])");
+
+    /** A statement line for money that went out (DR, debit, withdrawal ...). */
+    public static boolean isDebit(String line) {
+        return DEBIT.matcher(line).find();
     }
 
     /** First rupee amount after Rs / INR / the rupee sign in a bank message. */
