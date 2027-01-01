@@ -48,6 +48,10 @@ public class ReturnService {
         var note = c.note() == null ? null : c.note().strip();
         if (note != null && note.length() > 500) throw bad("Note is too long");
 
+        // One request at a time per order. Without this lock two requests sent together both see the full quantity
+        // as returnable and both succeed, so the same item could be returned twice.
+        jdbc.sql("select id from orders where order_no = :n for update").param("n", orderNo).query(Long.class).single();
+
         var seen = new java.util.HashSet<Long>();
         String evidenceJson = json.writeValueAsString(files);
         for (var claim : c.items()) {
@@ -55,8 +59,14 @@ public class ReturnService {
             if (!REASONS.contains(claim.reason())) throw bad("Choose a reason for each item");
             var item = order.items().stream().filter(i -> i.id() == claim.orderItemId()).findFirst()
                     .orElseThrow(() -> bad("Item is not part of this order"));
-            if (claim.quantity() < 1 || claim.quantity() > item.returnable()) {
-                throw bad("You can return at most " + item.returnable() + " of " + item.title());
+            // counted again now that the order is locked, so it includes requests that finished a moment ago
+            int left = jdbc.sql("""
+                    select i.quantity - coalesce((select sum(r.quantity) from return_request r
+                                                   where r.order_item_id = i.id and r.status <> 'REJECTED'), 0)
+                      from order_item i where i.id = :id
+                    """).param("id", claim.orderItemId()).query(Integer.class).single();
+            if (claim.quantity() < 1 || claim.quantity() > left) {
+                throw bad(left <= 0 ? item.title() + " was already reported" : "You can return at most " + left + " of " + item.title());
             }
             jdbc.sql("""
                     insert into return_request(order_item_id, order_id, quantity, reason, evidence_urls, note)

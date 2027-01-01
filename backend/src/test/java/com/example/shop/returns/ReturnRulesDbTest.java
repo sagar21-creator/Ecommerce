@@ -1,0 +1,61 @@
+package com.example.shop.returns;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import com.example.shop.order.OrderTokens;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.Executors;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.simple.JdbcClient;
+
+/** Return rules against a real PostgreSQL. Runs in CI. */
+@EnabledIfEnvironmentVariable(named = "CI", matches = "true")
+@SpringBootTest
+class ReturnRulesDbTest {
+    @Autowired JdbcClient jdbc;
+    @Autowired ReturnService returns;
+    @Value("${app.order-secret}") String secret;
+
+    record Made(String orderNo, long itemId) {}
+
+    private Made deliveredOrder(String no, int qty, double unitPrice, double discount) {
+        long variant = jdbc.sql("select id from variant order by id limit 1").query(Long.class).single();
+        var subtotal = qty * unitPrice;
+        long oid = jdbc.sql("""
+                insert into orders(order_no, contact_name, contact_email, contact_phone, delivery_type, subtotal, discount, total, status, delivered_at)
+                values (:n, 'Test', 'test@example.com', '9999999999', 'PICKUP', :sub, :disc, :tot, 'DELIVERED', now()) returning id
+                """).param("n", no).param("sub", subtotal).param("disc", discount).param("tot", subtotal - discount).query(Long.class).single();
+        long item = jdbc.sql("""
+                insert into order_item(order_id, variant_id, title, sku, mrp, unit_price, quantity)
+                values (:o, :v, 'Test item', 'T-SKU', :p, :p, :q) returning id
+                """).param("o", oid).param("v", variant).param("p", unitPrice).param("q", qty).query(Long.class).single();
+        return new Made(no, item);
+    }
+
+    /** R-06 */
+    @Test
+    void sameItemCannotBeReturnedTwiceByRequestsSentTogether() throws Exception {
+        var m = deliveredOrder("T-R06", 1, 500, 0);
+        var token = OrderTokens.sign(secret, m.orderNo());
+        var claim = new ReturnService.Claim(List.of(new ReturnService.ItemClaim(m.itemId(), 1, "DAMAGED")), "x", List.of());
+        var pool = Executors.newFixedThreadPool(2);
+        var latch = new java.util.concurrent.CountDownLatch(1);
+        Callable<Boolean> attempt = () -> {
+            latch.await();
+            try { returns.file(m.orderNo(), null, token, claim); return true; } catch (Exception e) { return false; }
+        };
+        var a = pool.submit(attempt);
+        var b = pool.submit(attempt);
+        latch.countDown();
+        int ok = (a.get() ? 1 : 0) + (b.get() ? 1 : 0);
+        pool.shutdown();
+        assertEquals(1, ok, "exactly one of two simultaneous requests may succeed");
+        int rows = jdbc.sql("select count(*) from return_request where order_item_id = :i").param("i", m.itemId()).query(Integer.class).single();
+        assertEquals(1, rows);
+    }
+}
