@@ -30,24 +30,32 @@ public final class BankMatcher {
         return new Line(text, utrs, amounts);
     }
 
-    /** EXACT: our payment has this reference and this amount. AMOUNT_ONLY: the amount matches one waiting order and no other reference is on the line. */
+    /**
+     * EXACT: our payment has this reference and this amount. AMOUNT_ONLY: the amount matches one waiting order and no other
+     * reference is on the line. A line pays at most one order: if several orders fit the same line (a balance column can
+     * equal another order's amount) nothing is matched and the owner decides by hand. An order is matched once.
+     */
     public static List<Match> match(List<String> lines, List<UpiService.Open> open) {
         var out = new ArrayList<Match>();
         var used = new ArrayList<String>();
         for (var raw : lines) {
             if (raw.isBlank() || isDebit(raw)) continue;      // money that left the account never pays an order
             var line = parse(raw);
+            var exact = new ArrayList<Match>();
+            var weak = new ArrayList<Match>();
             for (var o : open) {
                 if (used.contains(o.orderNo())) continue;
-                boolean amountOk = line.amounts().stream().anyMatch(x -> x.compareTo(o.expected()) == 0);
-                if (!amountOk) continue;
+                if (line.amounts().stream().noneMatch(x -> x.compareTo(o.expected()) == 0)) continue;
                 if (o.utr() != null && line.utrs().contains(o.utr())) {
-                    out.add(new Match(o.orderNo(), o.expected(), o.utr(), "EXACT"));
-                    used.add(o.orderNo());
+                    exact.add(new Match(o.orderNo(), o.expected(), o.utr(), "EXACT"));
                 } else if (o.utr() == null && line.utrs().size() <= 1) {
-                    out.add(new Match(o.orderNo(), o.expected(), line.utrs().isEmpty() ? null : line.utrs().get(0), "AMOUNT_ONLY"));
-                    used.add(o.orderNo());
+                    weak.add(new Match(o.orderNo(), o.expected(), line.utrs().isEmpty() ? null : line.utrs().get(0), "AMOUNT_ONLY"));
                 }
+            }
+            var pick = !exact.isEmpty() ? exact : weak;
+            if (pick.size() == 1) {
+                out.add(pick.get(0));
+                used.add(pick.get(0).orderNo());
             }
         }
         return out;

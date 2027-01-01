@@ -57,4 +57,28 @@ class BankMatcherTest {
         // the same amounts on credit lines still match
         assertEquals(1, BankMatcher.match(List.of("UPI/CR/412345678901/RAHUL,499.37,,12000.00"), waiting).size());
     }
+
+    /** R-02 */
+    @Test
+    void oneLineMatchesAtMostOneOrder() {
+        // credit 499.37 for SH-A, running balance 620.10 happens to be SH-B's amount
+        var waiting = List.of(open("SH-A", "499.37", null), open("SH-B", "620.10", null));
+        assertTrue(BankMatcher.match(List.of("UPI/CR/4123/RAHUL,499.37,,620.10"), waiting).isEmpty());
+    }
+
+    /** R-02: with the reference on the line the right order is still found */
+    @Test
+    void referenceBreaksTheTie() {
+        var waiting = List.of(open("SH-A", "499.37", "412345678901"), open("SH-B", "620.10", null));
+        var m = BankMatcher.match(List.of("UPI/CR/412345678901/RAHUL,499.37,,620.10"), waiting);
+        assertEquals(1, m.size());
+        assertEquals("SH-A", m.get(0).orderNo());
+    }
+
+    /** R-02: an order is matched once even if the amount repeats on two lines */
+    @Test
+    void anOrderIsMatchedOnce() {
+        var waiting = List.of(open("SH-A", "499.37", null));
+        assertEquals(1, BankMatcher.match(List.of("CR 499.37", "CR 499.37"), waiting).size());
+    }
 }
