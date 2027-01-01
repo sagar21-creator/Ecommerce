@@ -26,7 +26,7 @@ cd /opt/shop
 cp .env.example .env
 nano .env
 ```
-Set `DOMAIN`, the shop details, the mail settings, and two long random values:
+Set `DOMAIN`, `ADMIN_DOMAIN`, the shop details, the mail settings, and two long random values:
 ```
 openssl rand -base64 32      # use one for DB_PASSWORD, another for ORDER_SECRET
 ```
@@ -45,7 +45,7 @@ The first build takes a few minutes. When the log shows the application started,
 ```
 docker compose -f docker-compose.prod.yml exec postgres psql -U shop -d shop -c "update app_user set role='OWNER' where lower(email)=lower('YOU@EXAMPLE.COM');"
 ```
-3. Sign in at `https://YOUR_DOMAIN/admin/login`. Add your products, banners and staff. Review **Settings** for delivery and cash-on-delivery rules.
+3. Sign in at `https://ADMIN_DOMAIN/admin/login`. The admin panel does not exist on the customer address: `https://YOUR_DOMAIN/admin` answers "not found". Make a DNS record for `ADMIN_DOMAIN` pointing at the same server as `DOMAIN`. You can limit it to your own internet address with `ADMIN_ALLOW_IPS`. The admin site has its own login session, separate from the customer site. Add your products, banners and staff. Review **Settings** for delivery and cash-on-delivery rules.
 
 ## 6. Backups (do this on day one)
 ```

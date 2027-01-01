@@ -1,5 +1,23 @@
-# Caddy gets and renews the HTTPS certificate by itself. DOMAIN comes from .env (for example shop.example.com).
+# Caddy gets and renews the HTTPS certificates by itself.
+# DOMAIN is the public shop. ADMIN_DOMAIN is a separate address used only by the owner and staff.
+
 {$DOMAIN} {
 	encode zstd gzip
+	# the admin panel and its API do not exist on the customer address
+	@admin path /admin /admin/* /api/admin /api/admin/*
+	respond @admin 404
+	reverse_proxy frontend:3000
+}
+
+{$ADMIN_DOMAIN} {
+	encode zstd gzip
+	# optional: only these addresses may open the admin site (set ADMIN_ALLOW_IPS in .env; the default allows everyone)
+	@denied not remote_ip {$ADMIN_ALLOW_IPS}
+	respond @denied 404
+	redir / /admin 302
+	# only the admin pages, the API and the files they need; the customer pages are not served here
+	@other not path /admin /admin/* /api/* /_next/* /uploads/* /*.svg /*.png /*.ico /*.webp /*.jpg
+	respond @other 404
+	header X-Robots-Tag "noindex, nofollow"
 	reverse_proxy frontend:3000
 }
