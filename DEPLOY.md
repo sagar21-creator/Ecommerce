@@ -80,3 +80,15 @@ Database changes apply by themselves when the backend starts.
 ## Known limits
 - Product pictures and return evidence live on the server's disk (Docker volumes). Back them up. Move to object storage when you grow.
 - One server. If it goes down, the shop is down until it is back.
+
+## Firewall and server safety
+
+The shop has three layers of protection. The first one is on the server, and it is not part of the app code:
+
+1. **Server firewall.** Run `sudo bash deploy/server-setup.sh` once on a new server. It opens only SSH, 80 and 443, adds fail2ban against repeated SSH guessing, and turns on automatic security updates. To allow SSH only from your own internet address, run it as `SSH_ALLOW_IP=1.2.3.4 sudo -E bash deploy/server-setup.sh`. Also set the same rules in your hosting provider's own firewall if it has one. Open a second SSH session to check you can still log in before closing the first.
+2. **Private network.** In `docker-compose.prod.yml` only Caddy publishes ports. The database, Redis and the backend are not reachable from the internet.
+3. **In the app.** Rate limits on login, registration, password reset, checkout and payment references, and a Content-Security-Policy on every page.
+
+Log in to the server with an SSH key and then turn off password login (`PasswordAuthentication no` in `/etc/ssh/sshd_config`). Do this only after you have tested the key, or you can lock yourself out.
+
+Not covered: a web application firewall (WAF) and protection against large floods of traffic. Putting the free Cloudflare plan in front of the domain adds both. If you do that, tell me first: the app and Caddy must then read the visitor's real address from Cloudflare, or the rate limits will count all customers as one.
