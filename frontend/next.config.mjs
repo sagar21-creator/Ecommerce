@@ -9,6 +9,23 @@ const securityHeaders = [
   { key: 'Strict-Transport-Security', value: 'max-age=31536000' }, // browsers ignore this over plain http
 ];
 
+// Only this site's own code may run, and pages cannot be framed. Inline scripts stay allowed because Next.js and the
+// structured data on product pages need them; everything loaded from another site (scripts, forms, frames) is blocked.
+const csp = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https://images.unsplash.com",
+  "font-src 'self' data:",
+  "connect-src 'self'",
+  "frame-src 'none'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join('; ');
+if (process.env.NODE_ENV === 'production') securityHeaders.push({ key: 'Content-Security-Policy', value: csp });
+
 export default {
   output: 'standalone',
   poweredByHeader: false,
