@@ -4,6 +4,7 @@ import { useParams } from 'next/navigation';
 import { rupees } from '../../../lib/format';
 import { send } from '../../../lib/csrf';
 import UpiPay from '../../../components/UpiPay';
+import CancelOrder from '../../../components/CancelOrder';
 import OrderProgress from '../../../components/OrderProgress';
 
 const REASONS = { DAMAGED: 'Damaged', EXPIRED: 'Expired', NOT_AS_SHOWN: 'Not as shown on the site', WRONG_ITEM: 'Wrong item sent' };
@@ -143,6 +144,7 @@ export default function Order() {
           ))}
         </div>
       )}
+      {(o.status === 'PENDING_PAYMENT' || o.status === 'PLACED') && <CancelOrder orderNo={o.orderNo} token={token} onDone={() => setVersion((v) => v + 1)} />}
       {o.canReturn && <ReturnForm o={o} token={token} onDone={() => setVersion((v) => v + 1)} />}
     </div>
   );

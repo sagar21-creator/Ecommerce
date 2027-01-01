@@ -23,7 +23,7 @@ export function policies(DELIVERY) {
         ['How to ask', 'Open your order from My orders, or from the link in your order email, and choose "Return or report a problem" within 3 days of delivery. Add clear photos, and a video of you opening the parcel if you have one. A video makes our decision faster, but we do not reject a genuine claim only because there is no video.'],
         ['What happens next', 'We review your request and email you the decision. If approved, we arrange a refund or a replacement.'],
         ['Refunds', 'Refunds go back to the way you paid (UPI, card or bank) after we approve the request. Cash on delivery amounts are refunded to your bank account or UPI. It usually takes 5 to 7 working days to show in your account.'],
-        ['Cancelling an order', 'You can ask us to cancel an order before it is shipped. Write to us with your order number.'],
+        ['Cancelling an order', cancelText(DELIVERY)],
       ),
     },
     privacy: {
@@ -67,4 +67,12 @@ export function policies(DELIVERY) {
       ),
     },
   };
+}
+
+/** The cancellation rule in words, from the live shop settings. */
+export function cancelText(d) {
+  const charge = d.cancelPct > 0 || d.cancelMin > 0
+    ? ` If you cancel a paid order, we keep a cancellation charge of ${[d.cancelPct > 0 && `${d.cancelPct}% of the amount paid`, d.cancelMin > 0 && `Rs ${d.cancelMin}`].filter(Boolean).join(d.cancelPct > 0 && d.cancelMin > 0 ? ', or ' : '')}${d.cancelPct > 0 && d.cancelMin > 0 ? ', whichever is more' : ''}, and send the rest back to you by UPI.`
+    : ' There is no charge for cancelling, and the full amount is sent back to you by UPI.';
+  return `An unpaid order can be cancelled at any time from the order page. A paid order can be cancelled from the order page within ${d.cancelHours} hours of ordering, as long as it has not been packed.${charge} After ${d.cancelHours} hours, or once the order is packed or shipped, it cannot be cancelled. If the item arrives damaged, expired or not as shown, use the return process instead. If we cancel an order (for example, an item is out of stock), you get everything back with no charge.`;
 }

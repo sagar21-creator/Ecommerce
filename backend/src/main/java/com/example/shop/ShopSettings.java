@@ -81,4 +81,21 @@ public class ShopSettings {
         String v = saved().get("upiName");
         return v == null ? "" : v;
     }
+
+    /** Hours after ordering in which a customer may cancel an order that is not packed yet. */
+    public int cancelWindowHours() {
+        String v = saved().get("cancelWindowHours");
+        return v == null ? 24 : Integer.parseInt(v);
+    }
+
+    /** Charge kept when a customer cancels a paid order: the larger of this percent of what was paid and the minimum. */
+    public BigDecimal cancelFeePercent() {
+        String v = saved().get("cancelFeePercent");
+        return v == null ? BigDecimal.ZERO : new BigDecimal(v);
+    }
+
+    public BigDecimal cancelFeeMin() {
+        String v = saved().get("cancelFeeMin");
+        return v == null ? BigDecimal.ZERO : new BigDecimal(v);
+    }
 }

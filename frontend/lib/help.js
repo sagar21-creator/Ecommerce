@@ -7,6 +7,7 @@ export function helpTopics(d) {
   const where = d.stateList.length ? `We courier to ${d.states}. Customers in other places can pick up from the shop.` : 'We courier across India.';
   return [
     ['Orders and delivery', [
+      ['Can I cancel my order?', cancelText(d)],
       ['How long will my order take?', 'We pack your order and hand it to the courier as soon as it is confirmed. You get an email with the courier name and tracking number when it ships. We do not promise delivery in minutes. Your order page shows the latest status.'],
       ['Where do you deliver?', `${where} At checkout you choose courier or pickup.`],
       ['How much is delivery?', `Delivery is free on orders above ${inr(d.freeAbove)}. Below that, delivery costs ${inr(d.fee)}. Pickup from the shop is always free.`],

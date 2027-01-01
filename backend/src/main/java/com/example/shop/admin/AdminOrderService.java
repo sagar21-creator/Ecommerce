@@ -121,6 +121,11 @@ public class AdminOrderService {
                     insert into stock_movement(variant_id, quantity, reason) select id, q, 'ADJUST' from restored
                     """).param("id", o.id()).update();
         }
+        if ("CANCELLED".equals(to)) {
+            jdbc.sql("update orders set cancelled_at = now(), cancelled_by = 'SHOP' where id = :id").param("id", o.id()).update();
+            // the shop cancelled, so the customer gets everything back: no charge
+            com.example.shop.order.RefundDue.create(jdbc, o.id(), java.math.BigDecimal.ZERO, java.math.BigDecimal.ZERO);
+        }
         if ("CANCELLED".equals(to) && "PENDING_PAYMENT".equals(o.status())) {
             jdbc.sql("update payment set status = 'FAILED' where order_id = :id and status in ('CREATED','SUBMITTED')").param("id", o.id()).update();
         }

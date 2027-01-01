@@ -11,14 +11,16 @@ const OUTCOME = {
 
 export default function Payments() {
   const [q, setQ] = useState(null);
-  const [upi, setUpi] = useState({ upiId: '', payeeName: '' });
+  const [upi, setUpi] = useState({ upiId: '', payeeName: '', cancelWindowHours: 24, cancelFeePercent: 0, cancelFeeMin: 0 });
+  const [refunds, setRefunds] = useState(null);
+  const [refRef, setRefRef] = useState({});
   const [received, setReceived] = useState({});
   const [stmt, setStmt] = useState(null);
   const [file, setFile] = useState('');
   const [error, setError] = useState('');
   const [note, setNote] = useState('');
-  const load = () => Promise.all([adm('GET', '/api/admin/payments/queue'), adm('GET', '/api/admin/payments/settings')])
-    .then(([a, b]) => { setQ(a); setUpi(b); }).catch((e) => setError(e.message));
+  const load = () => Promise.all([adm('GET', '/api/admin/payments/queue'), adm('GET', '/api/admin/payments/settings'), adm('GET', '/api/admin/payments/refunds')])
+    .then(([a, b, r]) => { setQ(a); setUpi(b); setRefunds(r); }).catch((e) => setError(e.message));
   useEffect(() => { load(); }, []);
 
   const act = async (fn, ok) => { setError(''); setNote(''); try { await fn(); if (ok) setNote(ok); await load(); } catch (e) { setError(e.message); } };
@@ -52,10 +54,26 @@ export default function Payments() {
         <form onSubmit={saveUpi} className="a-form">
           <label>UPI ID (name@bank), use your business or current account<input value={upi.upiId} onChange={(e) => setUpi({ ...upi, upiId: e.target.value })} placeholder="myshop@okhdfcbank" /></label>
           <label>Name shown in the customer's UPI app<input value={upi.payeeName} onChange={(e) => setUpi({ ...upi, payeeName: e.target.value })} maxLength={60} /></label>
+          <h3>Cancellation</h3>
+          <label>Customers can cancel a paid order within this many hours (and only before it is packed)<input type="number" min="0" max="720" value={upi.cancelWindowHours} onChange={(e) => setUpi({ ...upi, cancelWindowHours: Number(e.target.value) })} /></label>
+          <label>Cancellation charge, percent of the amount paid<input type="number" min="0" max="100" step="0.5" value={upi.cancelFeePercent} onChange={(e) => setUpi({ ...upi, cancelFeePercent: e.target.value })} /></label>
+          <label>Minimum cancellation charge in rupees (the larger of the two is kept)<input type="number" min="0" max="10000" value={upi.cancelFeeMin} onChange={(e) => setUpi({ ...upi, cancelFeeMin: e.target.value })} /></label>
+          <p className="muted small">Unpaid orders can always be cancelled free. When you cancel an order yourself, the customer gets everything back. This text is shown on the policy and help pages, so have your CA read it.</p>
           <button>Save</button>
         </form>
         {!upi.upiId && <p className="a-error">UPI payment is switched off until you enter a UPI ID.</p>}
       </div>
+
+      <h2>Refunds to send</h2>
+      {!refunds ? <p>Loading…</p> : refunds.length === 0 ? <p className="muted">No refunds are waiting.</p> : refunds.map((r) => (
+        <div className="a-card" key={r.id}>
+          <p><b>{r.orderNo}</b> · {r.customer} · {r.phone} · send <b>{rupees(r.amount)}</b> by UPI {Number(r.fee) > 0 && <span className="muted">(charge kept {rupees(r.fee)})</span>} <span className="muted small">{r.cancelledBy === 'SHOP' ? 'cancelled by you' : 'cancelled by customer'}</span></p>
+          <p className="a-row">
+            <input aria-label={`Refund reference for ${r.orderNo}`} placeholder="Your UPI reference (optional)" maxLength={40} value={refRef[r.id] || ''} onChange={(e) => setRefRef({ ...refRef, [r.id]: e.target.value })} />
+            <button onClick={() => act(() => adm('POST', `/api/admin/payments/refunds/${r.id}/done`, { reference: refRef[r.id] || '' }), `${r.orderNo} marked as refunded`)}>I have sent it</button>
+          </p>
+        </div>
+      ))}
 
       <h2>Waiting for payment</h2>
       {!q ? <p>Loading…</p> : q.waiting.length === 0 ? <p className="muted">No orders are waiting.</p> : q.waiting.map((w) => (

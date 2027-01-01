@@ -12,13 +12,13 @@ export const SHOP = {
 import { api } from './api';
 
 const STATES = process.env.DELIVERY_STATES || 'Maharashtra';
-export const DELIVERY = { freeAbove: 1499, fee: 79, cod: true, codMinPct: 30, codMax: 5000, states: STATES, stateList: STATES.split(',').map((x) => x.trim()).filter(Boolean) };
+export const DELIVERY = { freeAbove: 1499, fee: 79, cod: true, codMinPct: 30, codMax: 5000, cancelHours: 24, cancelPct: 0, cancelMin: 0, states: STATES, stateList: STATES.split(',').map((x) => x.trim()).filter(Boolean) };
 
 /** Live delivery rules from the shop settings (admin). Falls back to the env constants if the backend is unreachable. */
 export async function getDelivery() {
   try {
     const d = await api('/api/shop');
-    if (d) return { freeAbove: Number(d.freeShippingAbove), fee: Number(d.shippingFee), stateList: d.allowedStates, states: d.allowedStates.length ? d.allowedStates.join(', ') : 'all states', cod: d.codEnabled, codMinPct: d.codMinPrepaidPercent, codMax: Number(d.codMaxOrder) };
+    if (d) return { freeAbove: Number(d.freeShippingAbove), fee: Number(d.shippingFee), stateList: d.allowedStates, states: d.allowedStates.length ? d.allowedStates.join(', ') : 'all states', cod: d.codEnabled, codMinPct: d.codMinPrepaidPercent, codMax: Number(d.codMaxOrder), cancelHours: d.cancelWindowHours, cancelPct: Number(d.cancelFeePercent), cancelMin: Number(d.cancelFeeMin) };
   } catch { /* use the defaults */ }
   return DELIVERY;
 }

@@ -22,7 +22,10 @@ public class AdminPaymentController {
     public record Alert(OffsetDateTime receivedAt, BigDecimal amount, String utr, String orderNo, String outcome) {}
     public record Queue(List<Waiting> waiting, List<Alert> alerts) {}
     public record Confirm(BigDecimal receivedAmount, String utr) {}
-    public record UpiSettings(String upiId, String payeeName) {}
+    public record UpiSettings(String upiId, String payeeName, Integer cancelWindowHours, BigDecimal cancelFeePercent, BigDecimal cancelFeeMin) {}
+    public record Refund(long id, String orderNo, String customer, String phone, BigDecimal amount, BigDecimal fee, String status,
+                         String reference, OffsetDateTime createdAt, String cancelledBy) {}
+    public record RefundDone(String reference) {}
     public record StatementResult(List<BankMatcher.Match> matches, List<String> confirmed) {}
 
     private final JdbcClient jdbc;
@@ -96,7 +99,11 @@ public class AdminPaymentController {
 
     @GetMapping("/settings")
     UpiSettings getSettings() {
-        return new UpiSettings(settings.upiId(), settings.upiName());
+        return current();
+    }
+
+    private UpiSettings current() {
+        return new UpiSettings(settings.upiId(), settings.upiName(), settings.cancelWindowHours(), settings.cancelFeePercent(), settings.cancelFeeMin());
     }
 
     @PutMapping("/settings")
@@ -107,12 +114,41 @@ public class AdminPaymentController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "That does not look like a UPI ID. It looks like name@bank.");
         }
         if (name.length() > 60) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The name is too long");
-        for (var kv : Map.of("upiId", id, "upiName", name).entrySet()) {
+        int hours = s.cancelWindowHours() == null ? settings.cancelWindowHours() : s.cancelWindowHours();
+        var pct = s.cancelFeePercent() == null ? settings.cancelFeePercent() : s.cancelFeePercent();
+        var min = s.cancelFeeMin() == null ? settings.cancelFeeMin() : s.cancelFeeMin();
+        if (hours < 0 || hours > 720) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The cancellation window must be between 0 and 720 hours");
+        if (pct.signum() < 0 || pct.compareTo(BigDecimal.valueOf(100)) > 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The cancellation charge percent must be between 0 and 100");
+        if (min.signum() < 0 || min.compareTo(BigDecimal.valueOf(10000)) > 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The minimum cancellation charge must be between 0 and 10000");
+        for (var kv : Map.of("upiId", id, "upiName", name, "cancelWindowHours", String.valueOf(hours),
+                "cancelFeePercent", pct.stripTrailingZeros().toPlainString(), "cancelFeeMin", min.stripTrailingZeros().toPlainString()).entrySet()) {
             jdbc.sql("insert into shop_setting (key, value) values (:k, :v) on conflict (key) do update set value = excluded.value, updated_at = now()")
                     .param("k", kv.getKey()).param("v", kv.getValue()).update();
         }
         settings.refresh();
-        audit.record("UPI_SETTINGS_CHANGED", "settings", null, Map.of("upiId", id));
-        return new UpiSettings(settings.upiId(), settings.upiName());
+        audit.record("UPI_SETTINGS_CHANGED", "settings", null, Map.of("upiId", id, "cancelWindowHours", hours, "cancelFeePercent", pct.toPlainString(), "cancelFeeMin", min.toPlainString()));
+        return current();
+    }
+
+    @GetMapping("/refunds")
+    List<Refund> refunds(@RequestParam(defaultValue = "PENDING") String status) {
+        return jdbc.sql("""
+                select r.id, o.order_no, o.contact_name, o.contact_phone, r.amount, r.fee, r.status, r.reference, r.created_at, o.cancelled_by
+                  from refund_due r join orders o on o.id = r.order_id where r.status = :s order by r.created_at
+                """).param("s", status.equals("DONE") ? "DONE" : "PENDING")
+                .query((rs, i) -> new Refund(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getBigDecimal(5), rs.getBigDecimal(6),
+                        rs.getString(7), rs.getString(8), rs.getObject(9, OffsetDateTime.class), rs.getString(10))).list();
+    }
+
+    /** The owner has sent the money back by UPI. */
+    @PostMapping("/refunds/{id}/done")
+    Map<String, String> refundDone(@PathVariable long id, @RequestBody RefundDone d) {
+        var ref = d.reference() == null ? "" : d.reference().strip();
+        if (ref.length() > 40) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The reference is too long");
+        int n = jdbc.sql("update refund_due set status = 'DONE', reference = :r, done_at = now() where id = :id and status = 'PENDING'")
+                .param("r", ref.isEmpty() ? null : ref).param("id", id).update();
+        if (n == 0) throw new ResponseStatusException(HttpStatus.CONFLICT, "This refund is already marked as sent");
+        audit.record("REFUND_SENT", "refund", id, Map.of("reference", ref));
+        return Map.of("status", "DONE");
     }
 }
