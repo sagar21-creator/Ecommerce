@@ -49,7 +49,8 @@ public final class BankMatcher {
                 if (o.utr() != null && line.utrs().contains(o.utr())) {
                     exact.add(new Match(o.orderNo(), o.expected(), o.utr(), "EXACT"));
                 } else if (o.utr() == null && line.utrs().size() <= 1) {
-                    weak.add(new Match(o.orderNo(), o.expected(), line.utrs().isEmpty() ? null : line.utrs().get(0), "AMOUNT_ONLY"));
+                    var found = line.utrs().stream().filter(u -> !looksLikePhone(u)).findFirst().orElse(null);
+                    weak.add(new Match(o.orderNo(), o.expected(), found, "AMOUNT_ONLY"));
                 }
             }
             var pick = !exact.isEmpty() ? exact : weak;
@@ -75,9 +76,18 @@ public final class BankMatcher {
         return new BigDecimal(m.group(1).replace(",", "")).setScale(2, java.math.RoundingMode.HALF_UP);
     }
 
+    private static final Pattern LABELLED_UTR = Pattern.compile(
+            "(?i)\\b(?:utr|rrn|ref(?:erence)?(?:\\s*(?:no|number|id|num))?|txn(?:\\s*(?:id|no))?)\\b[\\s.:#/-]*([0-9]{12})(?![0-9])");
+
+    /** The UTR of a bank alert. Only a 12 digit number that carries a label (UTR, RRN, Ref No ...) counts. */
     public static String alertUtr(String text) {
-        var m = UTR.matcher(text);
-        return m.find() ? m.group() : null;
+        var m = LABELLED_UTR.matcher(text);
+        return m.find() ? m.group(1) : null;
+    }
+
+    /** Indian mobile number with the country code (91 and ten digits): twelve digits, but not a bank reference. */
+    public static boolean looksLikePhone(String twelveDigits) {
+        return twelveDigits.matches("91[6-9][0-9]{9}");
     }
 
     public static boolean isCredit(String text) {

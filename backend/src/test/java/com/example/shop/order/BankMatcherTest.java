@@ -81,4 +81,23 @@ class BankMatcherTest {
         var waiting = List.of(open("SH-A", "499.37", null));
         assertEquals(1, BankMatcher.match(List.of("CR 499.37", "CR 499.37"), waiting).size());
     }
+
+    /** R-04 */
+    @Test
+    void aPhoneNumberIsNotAReference() {
+        var text = "Rs.499.37 credited to A/c XX1234 by RAHUL 919876543210 on 01-01-27";
+        assertNull(BankMatcher.alertUtr(text));
+        assertEquals("412345678901", BankMatcher.alertUtr(text + " UPI Ref No 412345678901"));
+        assertEquals("412345678901", BankMatcher.alertUtr("credited. UTR: 412345678901"));
+        assertEquals("412345678901", BankMatcher.alertUtr("RRN 412345678901 credited"));
+        assertNull(BankMatcher.alertUtr("Call 912345678901"));   // unlabelled: ignored
+    }
+
+    /** R-04: in a statement a phone-like number is not saved as the customer's reference */
+    @Test
+    void statementDoesNotSavePhoneAsReference() {
+        var m = BankMatcher.match(List.of("UPI/CR/919876543210/RAHUL,499.37"), List.of(open("SH-A", "499.37", null)));
+        assertEquals(1, m.size());
+        assertNull(m.get(0).utr());
+    }
 }
