@@ -58,6 +58,13 @@ public class BankAlertController {
         }
         if (hits.size() > 1) return record(amount, utr, null, "AMBIGUOUS");
         var hit = hits.get(0);
+        // the same amount was also given to a payment that has since been cancelled: the money could belong to either
+        boolean shared = jdbc.sql("""
+                select count(*) > 0 from payment p join orders o on o.id = p.order_id
+                 where coalesce(p.upi_amount, p.amount) = :a and p.status = 'FAILED' and o.order_no <> :no
+                   and p.created_at > now() - make_interval(days => :days)
+                """).param("a", amount).param("no", hit.orderNo()).param("days", UpiService.AMOUNT_COOLDOWN_DAYS).query(Boolean.class).single();
+        if (shared) return record(amount, utr, hit.orderNo(), "AMBIGUOUS");
         if (hit.utr() != null && utr != null && !hit.utr().equals(utr)) return record(amount, utr, hit.orderNo(), "UTR_MISMATCH");
         try {
             upi.confirm(hit.orderNo(), "ALERT", utr);

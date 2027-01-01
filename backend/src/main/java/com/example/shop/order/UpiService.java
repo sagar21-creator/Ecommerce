@@ -48,7 +48,10 @@ public class UpiService {
 
     // ---------- created together with the order ----------
 
-    /** Creates the payment row for an order. Tries amounts from the full price downwards until one is free. */
+    /** How long an amount stays reserved after it was handed out, so a late payment for a cancelled order cannot match a newer one. */
+    static final int AMOUNT_COOLDOWN_DAYS = 7;
+
+    /** Creates the payment row for an order. Tries amounts from the full price downwards until one is free and not used recently. */
     static void createPayment(JdbcClient jdbc, long orderId, BigDecimal payNow) {
         var tags = new ArrayList<Integer>();
         for (int k = 0; k < 100; k++) tags.add(k);
@@ -57,9 +60,11 @@ public class UpiService {
             var amount = payNow.subtract(BigDecimal.valueOf(k, 2));
             if (amount.signum() <= 0) continue;
             int n = jdbc.sql("""
-                    insert into payment(order_id, method, amount, upi_amount, status) values (:o, 'ONLINE', :a, :u, 'CREATED')
+                    insert into payment(order_id, method, amount, upi_amount, status)
+                    select :o, 'ONLINE', :a, :u, 'CREATED'
+                     where not exists (select 1 from payment where upi_amount = :u and created_at > now() - make_interval(days => :days))
                     on conflict (upi_amount) where upi_amount is not null and status in ('CREATED','SUBMITTED') do nothing
-                    """).param("o", orderId).param("a", payNow).param("u", amount).update();
+                    """).param("o", orderId).param("a", payNow).param("u", amount).param("days", AMOUNT_COOLDOWN_DAYS).update();
             if (n == 1) return;
         }
         // every amount is taken (a very busy moment): fall back to the plain amount, matched by reference only
