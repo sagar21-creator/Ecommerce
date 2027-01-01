@@ -1,19 +1,3 @@
-        BigDecimal refund = null;
-        if (d.status().equals("REFUNDED")) {
-            var subtotal = (BigDecimal) cur[8];
-            var discount = (BigDecimal) cur[9];
-            // what was really paid for these units: the price minus the coupon share
-            var limit = RefundMath.maxRefund(unit, qty, subtotal, discount);
-            // and never more than was paid for the whole item line, counting refunds already given for it
-            var lineNet = RefundMath.maxRefund(unit, (Integer) cur[7], subtotal, discount);
-            var already = jdbc.sql("select coalesce(sum(refund_amount), 0) from return_request where order_item_id = :i and status = 'REFUNDED' and id <> :id")
-                    .param("i", cur[10]).param("id", id).query(BigDecimal.class).single();
-            limit = limit.min(lineNet.subtract(already));
-            refund = d.refundAmount() != null ? d.refundAmount() : limit;
-            if (refund.signum() <= 0 || refund.compareTo(limit) > 0) {
-                throw bad("Refund must be more than 0 and at most " + limit.max(BigDecimal.ZERO).toPlainString() + " (the price paid, after any coupon discount)");
-            }
-        }
 package com.example.shop.returns;
 
 import java.math.BigDecimal;
@@ -92,9 +76,18 @@ public class AdminReturnService {
         if (note != null && note.length() > 500) throw bad("Note is too long");
         BigDecimal refund = null;
         if (d.status().equals("REFUNDED")) {
-            refund = d.refundAmount() != null ? d.refundAmount() : unit.multiply(BigDecimal.valueOf(qty));
-            if (refund.signum() <= 0 || refund.compareTo(unit.multiply(BigDecimal.valueOf(qty))) > 0) {
-                throw bad("Refund must be more than 0 and at most " + unit.multiply(BigDecimal.valueOf(qty)));
+            var subtotal = (BigDecimal) cur[8];
+            var discount = (BigDecimal) cur[9];
+            // what was really paid for these units: the price minus the coupon share
+            var limit = RefundMath.maxRefund(unit, qty, subtotal, discount);
+            // and never more than was paid for the whole item line, counting refunds already given for it
+            var lineNet = RefundMath.maxRefund(unit, (Integer) cur[7], subtotal, discount);
+            var already = jdbc.sql("select coalesce(sum(refund_amount), 0) from return_request where order_item_id = :i and status = 'REFUNDED' and id <> :id")
+                    .param("i", cur[10]).param("id", id).query(BigDecimal.class).single();
+            limit = limit.min(lineNet.subtract(already));
+            refund = d.refundAmount() != null ? d.refundAmount() : limit;
+            if (refund.signum() <= 0 || refund.compareTo(limit) > 0) {
+                throw bad("Refund must be more than 0 and at most " + limit.max(BigDecimal.ZERO).toPlainString() + " (the price paid, after any coupon discount)");
             }
         }
         boolean restock = d.restock() && !(Boolean) cur[6] && !d.status().equals("REJECTED");
