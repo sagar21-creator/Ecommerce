@@ -2,7 +2,7 @@ import { send } from './csrf';
 
 /** Calls the admin API. Throws an Error with a plain message the page can show. */
 export async function adm(method, url, body) {
-  const res = method === 'GET' ? await fetch(url) : await send(url, method, body);
+  const res = method === 'GET' ? await fetch(url).catch(() => { throw new Error('Could not reach the server. Check your connection and try again.'); }) : await send(url, method, body);
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const first = data.errors && Object.entries(data.errors)[0];

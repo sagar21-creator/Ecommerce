@@ -62,8 +62,8 @@ public class BankAlertController {
         try {
             upi.confirm(hit.orderNo(), "ALERT", utr);
             return record(amount, utr, hit.orderNo(), "CONFIRMED");
-        } catch (ResponseStatusException e) {
-            log.info("Bank alert for {} could not confirm: {}", hit.orderNo(), e.getReason());
+        } catch (ResponseStatusException | org.springframework.dao.DataAccessException e) {
+            log.info("Bank alert for {} could not confirm: {}", hit.orderNo(), e.getMessage());
             return record(amount, utr, hit.orderNo(), "NOT_CONFIRMED");
         }
     }

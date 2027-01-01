@@ -88,7 +88,7 @@ public class AdminPaymentController {
                 try {
                     upi.confirm(m.orderNo(), "STATEMENT", m.utr());
                     confirmed.add(m.orderNo());
-                } catch (ResponseStatusException ignored) { /* already confirmed or cancelled: skip */ }
+                } catch (ResponseStatusException | org.springframework.dao.DataAccessException ignored) { /* already confirmed, cancelled or reference used elsewhere: skip */ }
             }
         }
         return new StatementResult(matches, confirmed);
