@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { rupees } from '../../../lib/format';
 import { send } from '../../../lib/csrf';
+import UpiPay from '../../../components/UpiPay';
 
 const REASONS = { DAMAGED: 'Damaged', EXPIRED: 'Expired', NOT_AS_SHOWN: 'Not as shown on the site', WRONG_ITEM: 'Wrong item sent' };
 const RSTATUS = { OPEN: 'Waiting for review', APPROVED: 'Approved', REJECTED: 'Not approved', REFUNDED: 'Refunded' };
@@ -103,9 +104,10 @@ export default function Order() {
     <div className="order">
       <h1>Order {o.orderNo}</h1>
       <p className={waiting ? 'notice' : 'notice ok'}>
-        {waiting ? 'Waiting for payment. Online payment is added in the next step, so this order is not paid yet. Unpaid orders are cancelled after 30 minutes.'
+        {waiting ? 'Waiting for payment. This order is not paid yet.'
           : o.status === 'CANCELLED' ? 'This order was cancelled.' : `Status: ${o.status.replaceAll('_', ' ').toLowerCase()}`}
       </p>
+      {waiting && <UpiPay orderNo={o.orderNo} token={token} onPaid={() => setVersion((v) => v + 1)} />}
       {o.courier && (
         <div className="summary"><h2>Tracking</h2>
           <p>Courier: <strong>{o.courier}</strong><br />Tracking number: <strong>{o.trackingNo}</strong></p>

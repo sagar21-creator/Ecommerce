@@ -30,6 +30,7 @@ services:
       DB_PASSWORD: "${DB_PASSWORD:?set DB_PASSWORD in .env}"
       REDIS_URL: redis://redis:6379
       ORDER_SECRET: "${ORDER_SECRET:?set ORDER_SECRET in .env}"
+      ALERT_SECRET: "${ALERT_SECRET:-}"
       APP_URL: "https://${DOMAIN}"
       MAIL_HOST: "${MAIL_HOST:?set MAIL_HOST in .env}"
       MAIL_PORT: "${MAIL_PORT:-587}"

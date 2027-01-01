@@ -130,6 +130,7 @@ public class OrderService {
             jdbc.sql("insert into stock_movement(variant_id, quantity, reason) values (:v, :q, 'SALE')")
                     .param("v", l.variantId()).param("q", -l.quantity()).update();
         }
+        UpiService.createPayment(jdbc, orderId, payNow);
         carts.clear(cartId);
         var token = OrderTokens.sign(secret, orderNo);
         return view(orderNo, userId, token).orElseThrow().withToken(token);

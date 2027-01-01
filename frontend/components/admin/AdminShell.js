@@ -2,9 +2,9 @@
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 
-const LINKS = [['/admin', 'Dashboard', true], ['/admin/orders', 'Orders'], ['/admin/returns', 'Returns'],
+const LINKS = [['/admin', 'Dashboard', true], ['/admin/orders', 'Orders'], ['/admin/returns', 'Returns'], ['/admin/payments', 'Payments', true],
   ['/admin/products', 'Products', true], ['/admin/inventory', 'Inventory', true], ['/admin/customers', 'Customers', true], ['/admin/reports', 'Reports', true], ['/admin/banners', 'Banners', true], ['/admin/reviews', 'Reviews', true], ['/admin/collections', 'Collections', true], ['/admin/coupons', 'Coupons', true], ['/admin/settings', 'Settings', true], ['/admin/activity', 'Activity', true], ['/admin/staff', 'Staff', true]];
-const OWNER_ONLY = ['/admin', '/admin/products', '/admin/inventory', '/admin/customers', '/admin/reports', '/admin/banners', '/admin/reviews', '/admin/collections', '/admin/coupons', '/admin/settings', '/admin/activity', '/admin/staff'];
+const OWNER_ONLY = ['/admin', '/admin/products', '/admin/inventory', '/admin/customers', '/admin/reports', '/admin/banners', '/admin/reviews', '/admin/collections', '/admin/coupons', '/admin/settings', '/admin/activity', '/admin/staff', '/admin/payments'];
 
 export default function AdminShell({ children }) {
   const [me, setMe] = useState(undefined);

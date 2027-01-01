@@ -1,0 +1,49 @@
+package com.example.shop.order;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.math.BigDecimal;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+class BankMatcherTest {
+    private static UpiService.Open open(String no, String amt, String utr) {
+        return new UpiService.Open(no, new BigDecimal(amt), utr, utr == null ? "CREATED" : "SUBMITTED");
+    }
+
+    @Test
+    void exactMatchNeedsReferenceAndAmount() {
+        var m = BankMatcher.match(List.of("12/01/2027,UPI/CR/412345678901/RAHUL,499.37,,10,499.37"), List.of(open("SH-A", "499.37", "412345678901")));
+        assertEquals(1, m.size());
+        assertEquals("EXACT", m.get(0).kind());
+    }
+
+    @Test
+    void wrongReferenceIsNotMatched() {
+        var m = BankMatcher.match(List.of("UPI/CR/999999999999/X,499.37"), List.of(open("SH-A", "499.37", "412345678901")));
+        assertTrue(m.isEmpty());
+    }
+
+    @Test
+    void amountOnlyWhenCustomerGaveNoReference() {
+        var m = BankMatcher.match(List.of("UPI/CR/412345678901/X,1,499.37"), List.of(open("SH-A", "2000.00", null), open("SH-B", "499.37", null)));
+        assertEquals(1, m.size());
+        assertEquals("SH-B", m.get(0).orderNo());
+        assertEquals("AMOUNT_ONLY", m.get(0).kind());
+    }
+
+    @Test
+    void thousandsSeparatorsAreRead() {
+        var m = BankMatcher.match(List.of("CR 1,499.37 UPI 412345678901"), List.of(open("SH-A", "1499.37", null)));
+        assertEquals(1, m.size());
+    }
+
+    @Test
+    void alertParsing() {
+        var t = "Rs.499.37 credited to A/c XX1234 on 01-01-27 by UPI Ref No 412345678901. Avl Bal Rs 12,345.00";
+        assertTrue(BankMatcher.isCredit(t));
+        assertEquals(new BigDecimal("499.37"), BankMatcher.alertAmount(t));
+        assertEquals("412345678901", BankMatcher.alertUtr(t));
+        assertFalse(BankMatcher.isCredit("Rs.499.37 debited from A/c XX1234 UPI Ref 412345678901"));
+    }
+}

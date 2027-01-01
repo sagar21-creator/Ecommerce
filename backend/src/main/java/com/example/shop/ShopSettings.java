@@ -70,4 +70,15 @@ public class ShopSettings {
         String v = saved().get("pickupAddress");
         return v == null ? defaults.pickup() : new ShopProperties.Pickup(v);
     }
+
+    /** The UPI ID the shop is paid on (for example shop@okbank). Empty means UPI payment is switched off. */
+    public String upiId() {
+        String v = saved().get("upiId");
+        return v == null ? "" : v;
+    }
+
+    public String upiName() {
+        String v = saved().get("upiName");
+        return v == null ? "" : v;
+    }
 }

@@ -48,3 +48,6 @@ body:has(.admin) main{max-width:none;padding:0}
 .a-tabs{display:flex;gap:6px;margin:12px 0;flex-wrap:wrap}.a-tabs button{background:#fff;color:inherit;border:1px solid var(--line);padding:8px 14px}.a-tabs button.on{background:var(--ink);color:#fff}
 .a-form textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit}
 .a-check{display:flex;gap:8px;align-items:center}
+.a-ok{background:#e7f6ec;color:#17603a;padding:8px 12px;border-radius:8px}
+.a-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.a-row input{min-width:0;flex:1 1 140px;border:1px solid var(--line);border-radius:8px;padding:9px 10px;font:inherit}

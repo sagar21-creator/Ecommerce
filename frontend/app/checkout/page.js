@@ -222,7 +222,7 @@ export default function Checkout() {
             Pay {rupees(opt.cod.payNow)} now, {rupees(opt.cod.payOnDelivery)} cash on delivery
           </label>
         )}
-        <p className="muted">Online payment opens after you place the order. It is added in the next step.</p>
+        <p className="muted">After you place the order you pay by UPI (QR code or any UPI app). Your order is confirmed once we see the payment.</p>
       </section>
 
       <aside className="summary">

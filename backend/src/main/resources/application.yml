@@ -50,6 +50,7 @@ app:
   return-window-days: 3
   upload-dir: ${UPLOAD_DIR:uploads}   # product pictures (move to object storage before going live)
   url: ${APP_URL:http://localhost:3000}   # public address of the website
+  alert-secret: ${ALERT_SECRET:}   # shared secret for the bank-alert webhook; empty switches the webhook off
   order-secret: ${ORDER_SECRET:dev-only-secret-change-me}   # signs guest order links
 shop:
   tracking:

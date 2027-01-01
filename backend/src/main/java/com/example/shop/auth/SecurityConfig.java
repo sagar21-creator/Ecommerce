@@ -36,12 +36,13 @@ public class SecurityConfig {
                 // staff handle orders and returns; money, catalogue and people are for the owner
                 .requestMatchers("/api/admin/orders/**", "/api/admin/orders", "/api/admin/returns/**", "/api/admin/returns").hasAnyRole("OWNER", "STAFF")
                 .requestMatchers("/api/admin/**").hasRole("OWNER")
-                .requestMatchers("/api/auth/**", "/api/cart/**", "/api/checkout/**", "/api/orders/**", "/actuator/health", "/error").permitAll()
+                .requestMatchers("/api/auth/**", "/api/cart/**", "/api/checkout/**", "/api/orders/**", "/api/hooks/**", "/actuator/health", "/error").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/categories", "/api/collections", "/api/brands", "/api/products", "/api/products/*", "/api/products/*/reviews", "/api/products/*/together", "/api/redirect", "/api/banners", "/api/shop", "/api/shelves").permitAll()
                 .requestMatchers(HttpMethod.GET, "/uploads/**").permitAll()
                 .anyRequest().authenticated())
             .csrf(csrf -> {
                 csrf.spa();
+                csrf.ignoringRequestMatchers("/api/hooks/**");   // called by a server with a secret header, not by a browser
                 csrf.csrfTokenRepository(csrfRepo);
             })
             .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))

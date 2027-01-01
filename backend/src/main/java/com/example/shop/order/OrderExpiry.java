@@ -23,8 +23,14 @@ public class OrderExpiry {
         int n = jdbc.sql("""
                 with expired as (
                   update orders set status = 'CANCELLED'
-                  where status = 'PENDING_PAYMENT' and created_at < now() - interval '30 minutes'
+                  where status = 'PENDING_PAYMENT'
+                    and ((created_at < now() - interval '30 minutes'
+                          and not exists (select 1 from payment p where p.order_id = orders.id and p.status = 'SUBMITTED'))
+                      or created_at < now() - interval '48 hours')
                   returning id),
+                failed as (
+                  update payment set status = 'FAILED' where order_id in (select id from expired)
+                    and status in ('CREATED','SUBMITTED') returning 1),
                 items as (
                   select oi.variant_id, sum(oi.quantity) as q
                   from order_item oi join expired e on e.id = oi.order_id group by oi.variant_id),
@@ -34,7 +40,7 @@ public class OrderExpiry {
                 moves as (
                   insert into stock_movement(variant_id, quantity, reason)
                   select id, q, 'ADJUST' from restored returning 1)
-                select count(*) from expired
+                select count(*) from expired where (select count(*) from failed) >= 0
                 """).query(Integer.class).single();
         if (n > 0) log.info("Cancelled {} unpaid orders", n);
     }
