@@ -22,7 +22,7 @@ import org.springframework.session.web.http.DefaultCookieSerializer;
 public class SecurityConfig {
 
     @Bean
-    SecurityFilterChain security(HttpSecurity http, AccountService accounts, LoginAttempts attempts,
+    SecurityFilterChain security(HttpSecurity http, org.springframework.data.redis.core.StringRedisTemplate redis, AccountService accounts, LoginAttempts attempts,
                                  FindByIndexNameSessionRepository<? extends Session> sessions,
                                  ObjectProvider<ClientRegistrationRepository> registrations,
                                  @Value("${app.url}") String appUrl,
@@ -31,6 +31,8 @@ public class SecurityConfig {
         var csrfRepo = CookieCsrfTokenRepository.withHttpOnlyFalse();
         csrfRepo.setCookieCustomizer(c -> c.sameSite("Lax").secure(secureCookie));
         http
+            // not a bean on purpose: as a bean it would also be registered a second time in the servlet container
+            .addFilterBefore(new RateLimitFilter(redis), org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter.class)
             .authorizeHttpRequests(a -> a
                 .requestMatchers("/api/auth/me").authenticated()
                 // staff handle orders and returns; money, catalogue and people are for the owner

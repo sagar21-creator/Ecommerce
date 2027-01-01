@@ -4,6 +4,7 @@ import { useParams } from 'next/navigation';
 import { rupees } from '../../../lib/format';
 import { send } from '../../../lib/csrf';
 import UpiPay from '../../../components/UpiPay';
+import OrderProgress from '../../../components/OrderProgress';
 
 const REASONS = { DAMAGED: 'Damaged', EXPIRED: 'Expired', NOT_AS_SHOWN: 'Not as shown on the site', WRONG_ITEM: 'Wrong item sent' };
 const RSTATUS = { OPEN: 'Waiting for review', APPROVED: 'Approved', REJECTED: 'Not approved', REFUNDED: 'Refunded' };
@@ -103,10 +104,7 @@ export default function Order() {
   return (
     <div className="order">
       <h1>Order {o.orderNo}</h1>
-      <p className={waiting ? 'notice' : 'notice ok'}>
-        {waiting ? 'Waiting for payment. This order is not paid yet.'
-          : o.status === 'CANCELLED' ? 'This order was cancelled.' : `Status: ${o.status.replaceAll('_', ' ').toLowerCase()}`}
-      </p>
+      <OrderProgress status={o.status} delivery={o.delivery} />
       {waiting && <UpiPay orderNo={o.orderNo} token={token} onPaid={() => setVersion((v) => v + 1)} />}
       {o.courier && (
         <div className="summary"><h2>Tracking</h2>

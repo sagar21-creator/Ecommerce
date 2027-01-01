@@ -19,7 +19,7 @@ import tools.jackson.databind.json.JsonMapper;
 public class AdminOrderService {
     private static final int PAGE = 20;
     private static final Map<String, List<String>> NEXT = Map.of(
-            "PENDING_PAYMENT", List.of("PLACED", "CANCELLED"),
+            "PENDING_PAYMENT", List.of("CANCELLED"),   // it becomes PLACED only when the payment is confirmed (Admin > Payments)
             "PLACED", List.of("PACKED", "CANCELLED"),
             "PACKED", List.of("SHIPPED", "READY_FOR_PICKUP", "CANCELLED"),
             "SHIPPED", List.of("DELIVERED"),
@@ -120,6 +120,9 @@ public class AdminOrderService {
                     restored as (update variant v set stock = v.stock + i.q from items i where v.id = i.variant_id returning v.id, i.q)
                     insert into stock_movement(variant_id, quantity, reason) select id, q, 'ADJUST' from restored
                     """).param("id", o.id()).update();
+        }
+        if ("CANCELLED".equals(to) && "PENDING_PAYMENT".equals(o.status())) {
+            jdbc.sql("update payment set status = 'FAILED' where order_id = :id and status in ('CREATED','SUBMITTED')").param("id", o.id()).update();
         }
         if ("SHIPPED".equals(to)) {
             jdbc.sql("insert into shipment(order_id, courier, tracking_no, status, shipped_at) values (:id, :c, :t, 'SHIPPED', now())")

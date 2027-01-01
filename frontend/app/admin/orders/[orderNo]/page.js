@@ -55,6 +55,7 @@ export default function OrderPage({ params }) {
           <p className="muted small">Placed {when(o.row.createdAt)}</p>
         </div>
       </div>
+      {o.status === 'PENDING_PAYMENT' && <p className="a-card">This order is not paid. It is released when the owner confirms the payment in <a href="/admin/payments">Payments</a>.</p>}
       {o.next.length > 0 && (
         <div className="a-card">
           <h2>Update order</h2>

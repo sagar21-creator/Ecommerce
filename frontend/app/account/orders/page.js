@@ -2,8 +2,7 @@
 import { useEffect, useState } from 'react';
 import { rupees } from '../../../lib/format';
 
-const LABEL = { PENDING_PAYMENT: 'Waiting for payment', PLACED: 'Confirmed', PACKED: 'Packed', SHIPPED: 'Shipped', READY_FOR_PICKUP: 'Ready for pickup',
-  DELIVERED: 'Delivered', CANCELLED: 'Cancelled', RETURNED: 'Returned' };
+import { CUSTOMER_LABEL as LABEL } from '../../../lib/status';
 
 export default function MyOrders() {
   const [rows, setRows] = useState(null);

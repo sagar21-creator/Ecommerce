@@ -36,8 +36,22 @@ public class AccountController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
     }
 
+    /**
+     * Orders placed as a guest with this email belong to the account once the email is verified (Google sign-in
+     * and verified password accounts). Until then they stay guest orders, reachable by their own link only.
+     */
+    private void claimGuestOrders(long userId, String email) {
+        jdbc.sql("""
+                update orders set user_id = :u
+                 where user_id is null and lower(contact_email) = lower(:e)
+                   and exists (select 1 from app_user where id = :u and email_verified)
+                """).param("u", userId).param("e", email).update();
+    }
+
     @GetMapping("/orders")
+    @Transactional
     List<MyOrder> orders(Principal p) {
+        claimGuestOrders(userId(p), p.getName());
         return jdbc.sql("""
                 select o.order_no, o.status, o.total, (select coalesce(sum(quantity), 0) from order_item where order_id = o.id)::int,
                        (select title from order_item where order_id = o.id order by id limit 1), o.created_at
