@@ -1,14 +1,11 @@
 'use client';
 import { use, useEffect, useState } from 'react';
 import { adm, upload } from '../../../../lib/admin';
+import { toForm, textToOptions, textToSpecs } from '../../../../lib/productForm.mjs';
 
 const EMPTY_VARIANT = { id: null, sku: '', gtin: '', options: '', mrp: '', price: '', costPrice: '', stock: 0, weightGrams: 100, hsnCode: '' };
 const EMPTY = { title: '', handle: '', description: '', brand: '', categoryId: '', countryOfOrigin: 'India', features: '', specifications: '', status: 'DRAFT', metaTitle: '', metaDescription: '', images: [], variants: [{ ...EMPTY_VARIANT }] };
 
-const optionsToText = (o) => Object.entries(o || {}).map(([k, v]) => `${k}: ${v}`).join(', ');
-const textToOptions = (t) => Object.fromEntries(t.split(',').map((p) => p.split(':').map((x) => x.trim())).filter(([k, v]) => k && v));
-const specsToText = (o) => Object.entries(o || {}).map(([k, v]) => `${k}: ${v}`).join('\n');
-const textToSpecs = (t) => Object.fromEntries(t.split('\n').map((l) => { const i = l.indexOf(':'); return i > 0 ? [l.slice(0, i).trim(), l.slice(i + 1).trim()] : null; }).filter(Boolean));
 const num = (v) => (v === '' || v === null ? null : Number(v));
 
 export default function ProductForm({ params }) {
@@ -19,17 +16,15 @@ export default function ProductForm({ params }) {
   const [error, setError] = useState('');
   const [saved, setSaved] = useState('');
   const [busy, setBusy] = useState(false);
+  const [stale, setStale] = useState(false);   // saved, but the form has not been reloaded yet: saving again could repeat the stock change
   const [newCat, setNewCat] = useState('');
+
+  // Loads the product into the form. Also used after every save, so the stock each row was opened with is always current.
+  const load = () => adm('GET', `/api/admin/products/${id}`).then((p) => setF(toForm(p)));
 
   useEffect(() => {
     adm('GET', '/api/admin/categories').then(setCats).catch((e) => setError(e.message));
-    if (!isNew) {
-      adm('GET', `/api/admin/products/${id}`).then((p) => setF({
-        ...p, brand: p.brand || '', metaTitle: p.metaTitle || '', metaDescription: p.metaDescription || '',
-        features: (p.features || []).join('\n'), specifications: specsToText(p.specifications),
-        images: p.images, variants: p.variants.map((v) => ({ ...v, stockBefore: v.stock, gtin: v.gtin || '', options: optionsToText(v.options), costPrice: v.costPrice ?? '', hsnCode: v.hsnCode || '' })),
-      })).catch((e) => setError(e.message));
-    }
+    if (!isNew) load().catch((e) => setError(e.message));
   }, [id, isNew]);
 
   if (!f) return error ? <p className="a-error">{error}</p> : <p className="muted">Loading…</p>;
@@ -69,7 +64,12 @@ export default function ProductForm({ params }) {
     try {
       const res = await adm(isNew ? 'POST' : 'PUT', isNew ? '/api/admin/products' : `/api/admin/products/${id}`, body);
       if (isNew) location.href = `/admin/products/${res.id}`;
-      else { setSaved('Saved.'); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+      else {
+        setStale(true);
+        try { await load(); setStale(false); setSaved('Saved.'); }
+        catch { setError('Saved, but the product could not be reloaded. Refresh this page before saving again.'); }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
     } catch (err) { setError(err.message); window.scrollTo({ top: 0, behavior: 'smooth' }); }
     finally { setBusy(false); }
   }
@@ -79,7 +79,7 @@ export default function ProductForm({ params }) {
       <div className="a-head"><h1>{isNew ? 'New product' : f.title}</h1>
         <div className="a-actions">
           <a className="a-btn light" href="/admin/products">Back</a>
-          <button className="a-btn" disabled={busy}>{busy ? 'Saving…' : 'Save product'}</button>
+          <button className="a-btn" disabled={busy || stale}>{busy ? 'Saving…' : stale ? 'Reloading…' : 'Save product'}</button>
         </div>
       </div>
       {error && <p className="a-error" role="alert">{error}</p>}
@@ -158,7 +158,7 @@ export default function ProductForm({ params }) {
         <label>Search description (optional)<textarea rows={2} value={f.metaDescription} onChange={(e) => set('metaDescription', e.target.value)} maxLength={300} /></label>
         <label>Web address ending (leave empty to make it from the title)<input value={f.handle || ''} onChange={(e) => set('handle', e.target.value)} placeholder="e.g. cetaphil-gentle-cleanser-250ml" /></label>
       </div>
-      <div><button className="a-btn" disabled={busy}>{busy ? 'Saving…' : 'Save product'}</button></div>
+      <div><button className="a-btn" disabled={busy || stale}>{busy ? 'Saving…' : stale ? 'Reloading…' : 'Save product'}</button></div>
     </form>
   );
 }
