@@ -44,7 +44,7 @@ public class BankAlertController {
         BigDecimal amount = BankMatcher.alertAmount(text);
         String utr = BankMatcher.alertUtr(text);
         if (amount == null) return record(null, utr, null, "NO_AMOUNT");
-        if (utr != null && jdbc.sql("select count(*) from bank_alert where utr = :u").param("u", utr).query(Long.class).single() > 0) {
+        if (utr != null && jdbc.sql("select count(*) from bank_alert where utr = :u and outcome = 'CONFIRMED'").param("u", utr).query(Long.class).single() > 0) {
             return Map.of("outcome", "DUPLICATE");
         }
         var hits = upi.open().stream().filter(o -> o.expected().compareTo(amount) == 0).toList();
