@@ -128,7 +128,7 @@ export default function Checkout() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         if (data.errors) { setErrors(data.errors); focusFirst(data.errors); }
-        if (res.status === 409) setRefresh((n) => n + 1);   // prices or stock changed: reload the totals
+        if (res.status === 409) { remove('session', 'checkoutKey'); setRefresh((n) => n + 1); }   // nothing was placed: next try gets a fresh key, and totals reload
         setError(data.detail || 'Could not place the order. Please try again.');
         return;
       }
