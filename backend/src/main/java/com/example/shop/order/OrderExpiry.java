@@ -26,7 +26,7 @@ public class OrderExpiry {
                   where status = 'PENDING_PAYMENT'
                     and ((created_at < now() - interval '30 minutes'
                           and not exists (select 1 from payment p where p.order_id = orders.id and p.status = 'SUBMITTED'))
-                      or created_at < now() - interval '48 hours')
+                      or created_at < now() - interval '6 hours')
                   returning id),
                 failed as (
                   update payment set status = 'FAILED' where order_id in (select id from expired)
