@@ -71,14 +71,25 @@ public class OrderService {
 
     /** A repeated request with the same idempotency key returns the order it already created. */
     public OrderView place(Long cartId, Long userId, String idempotencyKey, PlaceRequest r) {
-        if (idempotencyKey != null) {
-            var existing = existing(idempotencyKey);
-            if (existing.isPresent()) return existing.get();
-        }
         // R-15: every order is paid by UPI, so with no UPI ID set up the customer could not pay and the order would only expire
         if (shop.upiId() == null || shop.upiId().isBlank()) {
             throw new org.springframework.web.server.ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                     "The shop is not taking orders right now. Please try again later.");
+        }
+        String fingerprint = fingerprint(r);
+        if (idempotencyKey != null) {
+            var stored = jdbc.sql("select idem_fingerprint from orders where idempotency_key = :k").param("k", idempotencyKey)
+                    .query((rs, i) -> java.util.Optional.ofNullable(rs.getString(1))).optional();
+            if (stored.isPresent()) {
+                // R-10: the same key is only a retry when the request is the same and the cart is already used up by that order
+                boolean sameRequest = stored.get().map(fingerprint::equals).orElse(true);
+                boolean cartFilledAgain = cartId != null && !carts.quote(cartId, false).lines().isEmpty();
+                if (!sameRequest || cartFilledAgain) {
+                    throw conflict("This checkout was already used. Please review your cart and place the order again.");
+                }
+                var existing = existing(idempotencyKey);
+                if (existing.isPresent()) return existing.get();
+            }
         }
         if (cartId == null) throw bad("Your cart is empty");
         var q = carts.quote(cartId, true);                 // locks the coupon row while we count its uses
@@ -114,8 +125,8 @@ public class OrderService {
         String pickupCode = courier ? null : random(6);
         long orderId = jdbc.sql("""
                 insert into orders(order_no, user_id, contact_name, contact_email, contact_phone, delivery_type,
-                                   shipping_address, coupon_id, subtotal, discount, shipping_fee, total, cod_amount, pickup_code, idempotency_key)
-                values (:no, :u, :name, :email, :phone, :d, cast(:addr as jsonb), :cid, :sub, :disc, :ship, :total, :cod, :pc, :idem)
+                                   shipping_address, coupon_id, subtotal, discount, shipping_fee, total, cod_amount, pickup_code, idempotency_key, idem_fingerprint)
+                values (:no, :u, :name, :email, :phone, :d, cast(:addr as jsonb), :cid, :sub, :disc, :ship, :total, :cod, :pc, :idem, :fp)
                 returning id
                 """)
                 .param("no", orderNo).param("u", userId).param("name", r.contact().name().strip())
@@ -123,7 +134,7 @@ public class OrderService {
                 .param("d", r.delivery().name()).param("addr", courier ? addressJson(r) : null)
                 .param("cid", q.couponId()).param("sub", totals.subtotal()).param("disc", totals.discount())
                 .param("ship", totals.shipping()).param("total", totals.total()).param("cod", onDelivery)
-                .param("pc", pickupCode).param("idem", idempotencyKey).query(Long.class).single();
+                .param("pc", pickupCode).param("idem", idempotencyKey).param("fp", fingerprint).query(Long.class).single();
 
         for (var l : q.lines()) {
             jdbc.sql("""
@@ -139,6 +150,20 @@ public class OrderService {
         carts.clear(cartId);
         var token = OrderTokens.sign(secret, orderNo);
         return view(orderNo, userId, token).orElseThrow().withToken(token);
+    }
+
+    /** A short hash of what the customer asked for, used to tell a real retry from a different checkout that reuses the key. */
+    static String fingerprint(PlaceRequest r) {
+        var a = r.address();
+        var text = String.join("|", r.delivery().name(), r.payment().name(), r.expectedTotal().stripTrailingZeros().toPlainString(),
+                r.contact().name().strip(), r.contact().email().strip().toLowerCase(), r.contact().phone(),
+                a == null ? "" : String.join("~", a.line1(), String.valueOf(a.line2()), a.city(), a.state(), a.pinCode()));
+        try {
+            return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(text.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     @Transactional(readOnly = true)
