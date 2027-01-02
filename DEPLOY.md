@@ -52,7 +52,13 @@ docker compose -f docker-compose.prod.yml exec postgres psql -U shop -d shop -c 
 crontab -e
 0 3 * * * cd /opt/shop && ./deploy/backup.sh >> /var/log/shop-backup.log 2>&1
 ```
-This saves the database, product pictures and return evidence into `/var/backups/shop` and keeps 14 days. **Also copy that folder off the server** now and then (another cloud drive or your own computer). A backup on the same server does not survive losing the server.
+This saves the database, product pictures and return evidence into `/var/backups/shop` and keeps 14 days. **Also copy the backups off the server.** A backup on the same server does not survive losing the server. The script does this for you when `OFFSITE_REMOTE` is set:
+
+1. Install rclone (`sudo apt install rclone`) and run `rclone config` once to add a bucket (Backblaze B2, Cloudflare R2, Google Drive and others work).
+2. The backups hold customer details and return photos, so make the remote an rclone `crypt` remote, which encrypts before upload.
+3. Put `OFFSITE_REMOTE=mycrypt:shop` in the cron line: `0 3 * * * cd /opt/shop && OFFSITE_REMOTE=mycrypt:shop ./deploy/backup.sh >> /var/log/shop-backup.log 2>&1`
+
+Copies older than 30 days are removed from the remote. If the copy fails, the script exits with an error and says so in the log.
 
 To restore the database:
 ```
