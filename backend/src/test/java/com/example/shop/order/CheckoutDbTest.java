@@ -58,9 +58,12 @@ class CheckoutDbTest {
 
         assertEquals("PENDING_PAYMENT", view.status());
         assertEquals(3, stock());
-        var pay = jdbc.sql("select status || ':' || amount from payment p join orders o on o.id = p.order_id where o.order_no = :n")
+        var pay = jdbc.sql("select p.status from payment p join orders o on o.id = p.order_id where o.order_no = :n")
                 .param("n", view.orderNo()).query(String.class).single();
-        assertEquals("CREATED:" + req.expectedTotal().setScale(2).toPlainString(), pay.replaceAll("(\\.\\d{2})\\d*$", "$1"));
+        var amount = jdbc.sql("select p.amount from payment p join orders o on o.id = p.order_id where o.order_no = :n")
+                .param("n", view.orderNo()).query(java.math.BigDecimal.class).single();
+        assertEquals("CREATED", pay);
+        assertEquals(0, req.expectedTotal().compareTo(amount));
         assertTrue(carts.quote(c, false).lines().isEmpty());
 
         // a double tap or retry with the same key gives back the same order, not a second one
