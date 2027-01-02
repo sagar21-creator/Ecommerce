@@ -91,9 +91,16 @@ public class EmailTokenService {
     }
 
     @Transactional
-    public void verify(String token) {
+    public void verify(String token, String password) {
         var id = consume(token, "VERIFY");
-        users.findById(id).ifPresent(AppUser::markVerified);
+        var u = users.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "This link has expired or was already used"));
+        // R-09: the link alone is not enough, otherwise whoever typed someone else's email at sign-up could
+        // have it verified by that person. A wrong password throws, which also keeps the link unused.
+        if (u.getPasswordHash() == null || password == null || !encoder.matches(password, u.getPasswordHash())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Enter the password you chose when you signed up. If you did not sign up, ignore this email.");
+        }
+        u.markVerified();
     }
 
     @Transactional

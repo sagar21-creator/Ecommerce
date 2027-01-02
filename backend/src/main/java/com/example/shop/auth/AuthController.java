@@ -21,6 +21,7 @@ public class AuthController {
     public record Me(String name, String email, String role) {}
 
     public record EmailOnly(@NotBlank @Email @Size(max = 254) String email) {}
+    public record VerifyEmail(@NotBlank @Size(max = 100) String token, @NotBlank @Size(max = 200) String password) {}
     public record TokenOnly(@NotBlank @Size(max = 100) String token) {}
     public record NewPassword(@NotBlank @Size(max = 100) String token, @NotNull @Size(min = 8, max = 72) String password) {}
 
@@ -55,8 +56,8 @@ public class AuthController {
 
     @PostMapping("/verify")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void verify(@Valid @RequestBody TokenOnly r) {
-        tokens.verify(r.token());
+    void verify(@Valid @RequestBody VerifyEmail r) {
+        tokens.verify(r.token(), r.password());
     }
 
     @GetMapping("/me")
