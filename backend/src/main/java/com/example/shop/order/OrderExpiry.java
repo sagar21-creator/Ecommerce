@@ -33,7 +33,7 @@ public class OrderExpiry {
                   select p.order_id, coalesce(p.upi_amount, p.amount), 0, 'CHECK' from payment p
                    where p.order_id in (select id from expired) and p.method = 'ONLINE' and p.status = 'SUBMITTED'
                      and coalesce(p.upi_amount, p.amount) > 0
-                  on conflict (order_id) do nothing returning 1),
+                  on conflict (order_id) where return_request_id is null do nothing returning 1),
                 failed as (
                   update payment set status = 'FAILED' where order_id in (select id from expired)
                     and status in ('CREATED','SUBMITTED') returning 1),

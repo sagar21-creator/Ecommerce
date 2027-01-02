@@ -15,7 +15,7 @@ public final class RefundDue {
         var fee = CancelMath.fee(paid, feePercent, feeMin);
         var back = paid.subtract(fee);
         if (back.signum() > 0) {
-            jdbc.sql("insert into refund_due(order_id, amount, fee) values (:o, :a, :f) on conflict (order_id) do nothing")
+            jdbc.sql("insert into refund_due(order_id, amount, fee) values (:o, :a, :f) on conflict (order_id) where return_request_id is null do nothing")
                     .param("o", orderId).param("a", back).param("f", fee).update();
         }
         return back;
@@ -31,7 +31,7 @@ public final class RefundDue {
                 select p.order_id, coalesce(p.upi_amount, p.amount), 0, 'CHECK' from payment p
                  where p.order_id = :o and p.method = 'ONLINE' and p.status = 'SUBMITTED' and coalesce(p.upi_amount, p.amount) > 0
                  limit 1
-                on conflict (order_id) do nothing
+                on conflict (order_id) where return_request_id is null do nothing
                 """).param("o", orderId).update();
     }
 }

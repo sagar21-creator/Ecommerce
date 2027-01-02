@@ -95,6 +95,14 @@ public class AdminReturnService {
                 update return_request set status = :s, admin_note = coalesce(:n, admin_note), refund_amount = coalesce(:ra, refund_amount),
                        restock = restock or :rs, resolved_at = case when :s = 'APPROVED' then null else now() end where id = :id
                 """).param("s", d.status()).param("n", note).param("ra", refund).param("rs", restock).param("id", id).update();
+        if (refund != null) {
+            // the money goes back by UPI by hand: put it on the owner's "refunds to send" list
+            jdbc.sql("""
+                    insert into refund_due(order_id, amount, fee, kind, return_request_id)
+                    select r.order_id, :a, 0, 'RETURN', r.id from return_request r where r.id = :id
+                    on conflict (return_request_id) where return_request_id is not null do nothing
+                    """).param("a", refund).param("id", id).update();
+        }
         if (restock) {
             jdbc.sql("update variant set stock = stock + :q where id = :v").param("q", qty).param("v", cur[2]).update();
             jdbc.sql("insert into stock_movement(variant_id, quantity, reason) values (:v, :q, 'RETURN')").param("v", cur[2]).param("q", qty).update();

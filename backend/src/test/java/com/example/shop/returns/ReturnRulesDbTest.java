@@ -75,4 +75,21 @@ class ReturnRulesDbTest {
         var row = admin.decide(rid, new AdminReturnService.Decision("REFUNDED", null, false, null));
         assertEquals(0, new java.math.BigDecimal("400.00").compareTo(row.refundAmount()));
     }
+
+    /** R-13: each refunded return lands on the refunds-to-send list, also when one order has several. */
+    @Test
+    void refundedReturnsAreQueuedForPayment() {
+        var m = deliveredOrder("T-R13", 2, 500, 0);
+        var ids = new java.util.ArrayList<Long>();
+        for (int k = 0; k < 2; k++) {
+            ids.add(jdbc.sql("""
+                    insert into return_request(order_item_id, order_id, quantity, reason, evidence_urls)
+                    select :i, o.id, 1, 'DAMAGED', '[]'::jsonb from orders o where o.order_no = :n returning id
+                    """).param("i", m.itemId()).param("n", m.orderNo()).query(Long.class).single());
+        }
+        for (long rid : ids) admin.decide(rid, new AdminReturnService.Decision("REFUNDED", null, false, null));
+        int lines = jdbc.sql("select count(*) from refund_due where kind = 'RETURN' and status = 'PENDING' and amount = 500 and return_request_id in (:ids)")
+                .param("ids", ids).query(Integer.class).single();
+        assertEquals(2, lines);
+    }
 }

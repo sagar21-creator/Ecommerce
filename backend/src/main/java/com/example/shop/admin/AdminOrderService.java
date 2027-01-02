@@ -24,7 +24,7 @@ public class AdminOrderService {
             "PACKED", List.of("SHIPPED", "READY_FOR_PICKUP", "CANCELLED"),
             "SHIPPED", List.of("DELIVERED"),
             "READY_FOR_PICKUP", List.of("DELIVERED"),
-            "DELIVERED", List.of("RETURNED"));
+            "DELIVERED", List.of());   // returns are handled one item at a time in Admin > Returns, which restocks and queues the refund
 
     private final JdbcClient jdbc;
     private final JsonMapper json;
