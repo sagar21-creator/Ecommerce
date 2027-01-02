@@ -30,11 +30,11 @@ public class AuditLog {
     public void record(String action, String entity, Long entityId, Map<String, Object> details) {
         try {
             Authentication a = SecurityContextHolder.getContext().getAuthentication();
-            if (a == null || !a.isAuthenticated()) return;
-            var uid = jdbc.sql("select id from app_user where lower(email) = lower(:e)").param("e", a.getName()).query(Long.class).optional().orElse(null);
-            if (uid == null) return;
-            jdbc.sql("insert into audit_log (user_id, action, entity, entity_id, details) values (:u, :a, :e, :i, cast(:d as jsonb))")
-                    .param("u", uid).param("a", action).param("e", entity).param("i", entityId)
+            // nobody signed in means the system did it itself, for example a bank alert confirming a payment
+            boolean person = a != null && a.isAuthenticated() && !(a instanceof org.springframework.security.authentication.AnonymousAuthenticationToken);
+            var uid = person ? jdbc.sql("select id from app_user where lower(email) = lower(:e)").param("e", a.getName()).query(Long.class).optional().orElse(null) : null;
+            jdbc.sql("insert into audit_log (user_id, actor, action, entity, entity_id, details) values (:u, :w, :a, :e, :i, cast(:d as jsonb))")
+                    .param("u", uid).param("w", uid == null ? "automatic" : null).param("a", action).param("e", entity).param("i", entityId)
                     .param("d", json.writeValueAsString(details == null ? Map.of() : details)).update();
         } catch (Exception e) {
             log.warn("Could not write audit entry {} {}: {}", action, entity, e.toString());
