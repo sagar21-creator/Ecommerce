@@ -27,7 +27,7 @@ export default function ProductForm({ params }) {
       adm('GET', `/api/admin/products/${id}`).then((p) => setF({
         ...p, brand: p.brand || '', metaTitle: p.metaTitle || '', metaDescription: p.metaDescription || '',
         features: (p.features || []).join('\n'), specifications: specsToText(p.specifications),
-        images: p.images, variants: p.variants.map((v) => ({ ...v, gtin: v.gtin || '', options: optionsToText(v.options), costPrice: v.costPrice ?? '', hsnCode: v.hsnCode || '' })),
+        images: p.images, variants: p.variants.map((v) => ({ ...v, stockBefore: v.stock, gtin: v.gtin || '', options: optionsToText(v.options), costPrice: v.costPrice ?? '', hsnCode: v.hsnCode || '' })),
       })).catch((e) => setError(e.message));
     }
   }, [id, isNew]);

@@ -85,7 +85,7 @@ public class AdminCatalogService {
                       from variant where product_id = :id and active order by id
                     """).param("id", id).query((r, i) -> new VariantForm(r.getLong(1), r.getString(2), r.getString(3),
                     map(r.getString(4)), r.getBigDecimal(5), r.getBigDecimal(6), r.getBigDecimal(7), r.getInt(8),
-                    r.getInt(9), r.getString(10), r.getBoolean(11))).list();
+                    r.getInt(9), r.getString(10), r.getBoolean(11), r.getInt(8))).list();
             return new ProductForm(rs.getLong("id"), rs.getString("title"), rs.getString("handle"), rs.getString("description"),
                     rs.getString("brand"), rs.getLong("category_id"), rs.getString("country_of_origin"),
                     json.readValue(rs.getString("features"), new TypeReference<List<String>>() {}), map(rs.getString("specs")),
@@ -165,16 +165,19 @@ public class AdminCatalogService {
             var gtin = blankToNull(v.gtin());
             try {
                 if (v.id() != null) {
-                    int oldStock = jdbc.sql("select stock from variant where id = :id and product_id = :p")
+                    jdbc.sql("select stock from variant where id = :id and product_id = :p for update")
                             .param("id", v.id()).param("p", pid).query(Integer.class).optional()
                             .orElseThrow(() -> bad("Variant " + v.sku() + " does not belong to this product"));
+                    // the form carries the stock it was opened with; only the change made by the admin is applied,
+                    // so sales made while the form was open are kept. Without it, stock is left as it is.
+                    int delta = v.stockBefore() == null ? 0 : v.stock() - v.stockBefore();
                     jdbc.sql("""
                             update variant set sku = :sku, gtin = :gtin, options = cast(:opt as jsonb), mrp = :mrp, price = :price,
-                                   cost_price = :cost, stock = :stock, weight_grams = :w, hsn_code = :hsn, active = true where id = :id
+                                   cost_price = :cost, stock = stock + :delta, weight_grams = :w, hsn_code = :hsn, active = true where id = :id
                             """).param("sku", v.sku().strip()).param("gtin", gtin).param("opt", options).param("mrp", v.mrp())
-                            .param("price", v.price()).param("cost", v.costPrice()).param("stock", v.stock())
+                            .param("price", v.price()).param("cost", v.costPrice()).param("delta", delta)
                             .param("w", v.weightGrams()).param("hsn", blankToNull(v.hsnCode())).param("id", v.id()).update();
-                    movement(v.id(), v.stock() - oldStock, "ADJUST");
+                    movement(v.id(), delta, "ADJUST");
                     kept.add(v.id());
                 } else {
                     long vid = jdbc.sql("""

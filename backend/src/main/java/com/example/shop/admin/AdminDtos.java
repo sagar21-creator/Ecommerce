@@ -32,7 +32,8 @@ public final class AdminDtos {
     public record VariantForm(Long id, @NotBlank @Size(max = 40) String sku, @Size(max = 14) String gtin, Map<String, String> options,
                               @NotNull @DecimalMin("0.01") BigDecimal mrp, @NotNull @DecimalMin("0.01") BigDecimal price,
                               @DecimalMin("0.00") BigDecimal costPrice, @Min(0) int stock, @Min(1) int weightGrams,
-                              @Size(max = 8) String hsnCode, Boolean active) {}
+                              @Size(max = 8) String hsnCode, Boolean active,
+                              /** stock shown when the form was opened; the save applies only the change from this */ Integer stockBefore) {}
     public record ProductForm(Long id, @NotBlank @Size(max = 150) String title, @Size(max = 180) String handle,
                               @NotBlank @Size(max = 5000) String description, @Size(max = 80) String brand,
                               @NotNull Long categoryId, @Size(max = 60) String countryOfOrigin,
