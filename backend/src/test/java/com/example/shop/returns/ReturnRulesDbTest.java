@@ -92,4 +92,21 @@ class ReturnRulesDbTest {
                 .param("ids", ids).query(Integer.class).single();
         assertEquals(2, lines);
     }
+
+    /** R-14: rejecting an approved return that was restocked takes the units out of stock again. */
+    @Test
+    void rejectingAnApprovedRestockedReturnUndoesTheStock() {
+        var m = deliveredOrder("T-R14", 2, 500, 0);
+        long variant = jdbc.sql("select variant_id from order_item where id = :i").param("i", m.itemId()).query(Long.class).single();
+        jdbc.sql("update variant set stock = 20 where id = :v").param("v", variant).update();
+        long rid = jdbc.sql("""
+                insert into return_request(order_item_id, order_id, quantity, reason, evidence_urls)
+                select :i, o.id, 2, 'DAMAGED', '[]'::jsonb from orders o where o.order_no = :n returning id
+                """).param("i", m.itemId()).param("n", m.orderNo()).query(Long.class).single();
+        admin.decide(rid, new AdminReturnService.Decision("APPROVED", null, true, null));
+        assertEquals(22, jdbc.sql("select stock from variant where id = :v").param("v", variant).query(Integer.class).single());
+        admin.decide(rid, new AdminReturnService.Decision("REJECTED", "changed my mind", false, null));
+        assertEquals(20, jdbc.sql("select stock from variant where id = :v").param("v", variant).query(Integer.class).single());
+        assertFalse(jdbc.sql("select restock from return_request where id = :r").param("r", rid).query(Boolean.class).single());
+    }
 }

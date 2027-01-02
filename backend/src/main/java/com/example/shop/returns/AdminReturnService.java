@@ -91,10 +91,18 @@ public class AdminReturnService {
             }
         }
         boolean restock = d.restock() && !(Boolean) cur[6] && !d.status().equals("REJECTED");
+        // R-14: rejecting a request that was approved with restock takes those units back out of stock
+        boolean unstock = d.status().equals("REJECTED") && (Boolean) cur[6];
+        if (unstock) {
+            int taken = jdbc.sql("update variant set stock = stock - :q where id = :v and stock >= :q").param("q", qty).param("v", cur[2]).update();
+            if (taken == 0) throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "These units were already put back in stock and sold. Fix the stock first, then reject this request.");
+            jdbc.sql("insert into stock_movement(variant_id, quantity, reason) values (:v, :q, 'ADJUST')").param("v", cur[2]).param("q", -qty).update();
+        }
         jdbc.sql("""
                 update return_request set status = :s, admin_note = coalesce(:n, admin_note), refund_amount = coalesce(:ra, refund_amount),
-                       restock = restock or :rs, resolved_at = case when :s = 'APPROVED' then null else now() end where id = :id
-                """).param("s", d.status()).param("n", note).param("ra", refund).param("rs", restock).param("id", id).update();
+                       restock = (restock and not :un) or :rs, resolved_at = case when :s = 'APPROVED' then null else now() end where id = :id
+                """).param("s", d.status()).param("n", note).param("ra", refund).param("rs", restock).param("un", unstock).param("id", id).update();
         if (refund != null) {
             // the money goes back by UPI by hand: put it on the owner's "refunds to send" list
             jdbc.sql("""
