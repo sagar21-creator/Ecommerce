@@ -93,9 +93,9 @@ public final class EmailTemplates {
         var what = switch (decision) {
             case "APPROVED" -> "approved. We will arrange the refund or replacement and contact you";
             case "REJECTED" -> "not approved";
-            default -> "refunded";
+            default -> "approved for a refund. We will send it back to you by UPI or bank transfer and let you know once it is sent";
         };
-        var word = switch (decision) { case "APPROVED" -> "approved"; case "REJECTED" -> "not approved"; default -> "refunded"; };
+        var word = switch (decision) { case "APPROVED" -> "approved"; case "REJECTED" -> "not approved"; default -> "approved for refund"; };
         return wrap("Update on your return for " + orderNo, "Your return request was " + word,
                 "<p>Hi " + esc(name.split(" ")[0]) + ", your request for <b>" + esc(itemTitle) + "</b> (order " + esc(orderNo) + ") was " + esc(what) + ".</p>"
                         + (note == null || note.isBlank() ? "" : "<p>Note from the shop: " + esc(note) + "</p>") + button(link, "View your order"), support);

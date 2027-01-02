@@ -8,7 +8,7 @@ import CancelOrder from '../../../components/CancelOrder';
 import OrderProgress from '../../../components/OrderProgress';
 
 const REASONS = { DAMAGED: 'Damaged', EXPIRED: 'Expired', NOT_AS_SHOWN: 'Not as shown on the site', WRONG_ITEM: 'Wrong item sent' };
-const RSTATUS = { OPEN: 'Waiting for review', APPROVED: 'Approved', REJECTED: 'Not approved', REFUNDED: 'Refunded' };
+const RSTATUS = { OPEN: 'Waiting for review', APPROVED: 'Approved', REJECTED: 'Not approved', REFUNDED: 'Refund approved' };
 
 function ReturnForm({ o, token, onDone }) {
   const [pick, setPick] = useState({});

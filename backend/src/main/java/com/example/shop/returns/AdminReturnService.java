@@ -18,7 +18,8 @@ import tools.jackson.databind.json.JsonMapper;
 public class AdminReturnService {
     public record Row(long id, String orderNo, String customer, String email, String phone, String title, int quantity,
                       String reason, String status, String note, String adminNote, List<String> evidence,
-                      boolean restock, BigDecimal refundAmount, OffsetDateTime createdAt) {}
+                      boolean restock, BigDecimal refundAmount, OffsetDateTime createdAt,
+                      /** null, QUEUED (on the refunds-to-send list) or SENT (ticked off there) */ String refundState) {}
     public record Decision(String status, String adminNote, boolean restock, BigDecimal refundAmount) {}
 
     private static final Set<String> NEXT = Set.of("APPROVED", "REJECTED", "REFUNDED");
@@ -37,7 +38,8 @@ public class AdminReturnService {
 
     private static final String SQL = """
             select r.id, o.order_no, o.contact_name, o.contact_email, o.contact_phone, i.title, r.quantity, r.reason, r.status,
-                   r.note, r.admin_note, r.evidence_urls::text, r.restock, r.refund_amount, r.created_at
+                   r.note, r.admin_note, r.evidence_urls::text, r.restock, r.refund_amount, r.created_at,
+                   (select case d.status when 'DONE' then 'SENT' else 'QUEUED' end from refund_due d where d.return_request_id = r.id)
               from return_request r join order_item i on i.id = r.order_item_id join orders o on o.id = r.order_id
             """;
 
@@ -45,7 +47,7 @@ public class AdminReturnService {
         return new Row(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5), rs.getString(6),
                 rs.getInt(7), rs.getString(8), rs.getString(9), rs.getString(10), rs.getString(11),
                 json.readValue(rs.getString(12), new TypeReference<List<String>>() {}), rs.getBoolean(13),
-                rs.getBigDecimal(14), rs.getObject(15, OffsetDateTime.class));
+                rs.getBigDecimal(14), rs.getObject(15, OffsetDateTime.class), rs.getString(16));
     }
 
     @Transactional(readOnly = true)

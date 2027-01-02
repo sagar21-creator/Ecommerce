@@ -4,7 +4,8 @@ import { adm, when } from '../../../lib/admin';
 import { rupees } from '../../../lib/format';
 
 const REASON = { DAMAGED: 'Damaged', EXPIRED: 'Expired', NOT_AS_SHOWN: 'Not as shown', WRONG_ITEM: 'Wrong item' };
-const LABEL = { OPEN: 'New', APPROVED: 'Approved', REJECTED: 'Rejected', REFUNDED: 'Refunded' };
+const LABEL = { OPEN: 'New', APPROVED: 'Approved', REJECTED: 'Rejected', REFUNDED: 'Refund approved' };
+const REFUND_STATE = { QUEUED: 'waiting in Payments → Refunds to send', SENT: 'sent' };
 const isVideo = (n) => /\.(mp4|webm|mov)$/.test(n);
 
 function Card({ r, reload, setError }) {
@@ -26,7 +27,7 @@ function Card({ r, reload, setError }) {
     <div className="a-card">
       <h2>{r.title} × {r.quantity}</h2>
       <p><a href={`/admin/orders/${r.orderNo}`}>{r.orderNo}</a> · {r.customer} · {r.phone} · {r.email}<br />
-        <span className="muted">{REASON[r.reason]} · {LABEL[r.status]} · {when(r.createdAt)}{r.refundAmount ? ` · refunded ${rupees(r.refundAmount)}` : ''}</span></p>
+        <span className="muted">{REASON[r.reason]} · {LABEL[r.status]} · {when(r.createdAt)}{r.refundAmount ? ` · refund ${rupees(r.refundAmount)}${r.refundState ? `, ${REFUND_STATE[r.refundState]}` : ''}` : ''}</span></p>
       {r.note && <p>“{r.note}”</p>}
       {r.evidence.length === 0 && <p className="muted">No photo or video was added.</p>}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -43,10 +44,10 @@ function Card({ r, reload, setError }) {
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {r.status === 'OPEN' && <button className="a-btn" disabled={busy} onClick={() => decide('APPROVED')}>Approve</button>}
-            <button className="a-btn" disabled={busy} onClick={() => decide('REFUNDED')}>Mark refunded</button>
+            <button className="a-btn" disabled={busy} onClick={() => decide('REFUNDED')}>Approve refund</button>
             <button className="a-btn" disabled={busy} onClick={() => decide('REJECTED')}>Reject</button>
           </div>
-          <p className="muted">Refunds are paid back by you (UPI or bank) until online payments are connected. “Mark refunded” records it and emails the customer.</p>
+          <p className="muted">“Approve refund” puts the amount on Payments → Refunds to send and emails the customer that a refund is coming. Pay it from that list and tick it off there. Do not pay it from here as well.</p>
         </div>
       )}
     </div>

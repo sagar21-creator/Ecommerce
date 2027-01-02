@@ -91,6 +91,14 @@ class ReturnRulesDbTest {
         int lines = jdbc.sql("select count(*) from refund_due where kind = 'RETURN' and status = 'PENDING' and amount = 500 and return_request_id in (:ids)")
                 .param("ids", ids).query(Integer.class).single();
         assertEquals(2, lines);
+        // the returns page shows where each refund stands, so the owner does not pay it twice
+        var rows = admin.list("REFUNDED").stream().filter(x -> ids.contains(x.id())).toList();
+        assertEquals(2, rows.size());
+        assertTrue(rows.stream().allMatch(x -> "QUEUED".equals(x.refundState())));
+        jdbc.sql("update refund_due set status = 'DONE', done_at = now() where return_request_id = :r").param("r", ids.get(0)).update();
+        var after = admin.list("REFUNDED").stream().filter(x -> ids.contains(x.id())).toList();
+        assertEquals(1, after.stream().filter(x -> "SENT".equals(x.refundState())).count());
+        assertEquals(1, after.stream().filter(x -> "QUEUED".equals(x.refundState())).count());
     }
 
     /** R-14: rejecting an approved return that was restocked takes the units out of stock again. */
