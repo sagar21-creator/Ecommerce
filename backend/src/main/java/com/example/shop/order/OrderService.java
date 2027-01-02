@@ -75,6 +75,11 @@ public class OrderService {
             var existing = existing(idempotencyKey);
             if (existing.isPresent()) return existing.get();
         }
+        // R-15: every order is paid by UPI, so with no UPI ID set up the customer could not pay and the order would only expire
+        if (shop.upiId() == null || shop.upiId().isBlank()) {
+            throw new org.springframework.web.server.ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "The shop is not taking orders right now. Please try again later.");
+        }
         if (cartId == null) throw bad("Your cart is empty");
         var q = carts.quote(cartId, true);                 // locks the coupon row while we count its uses
         if (q.lines().isEmpty()) throw bad("Your cart is empty");

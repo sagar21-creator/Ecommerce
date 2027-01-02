@@ -29,5 +29,5 @@ Keep the secret private. Anyone who has it can confirm orders, so never put it i
 
 - Banks word their alerts differently. The reader looks for "credited/received", a rupee amount and a 12 digit reference.
   Test with a real Rs 1 payment, and check the result under "Bank alerts" in Admin > Payments.
-- UPI alerts can be delayed. The order page keeps waiting, and orders with a customer reference are held for up to 48 hours.
+- UPI alerts can be delayed. The order page keeps waiting, and orders with a customer reference are held for up to 6 hours.
 - This is not a payment gateway. If money arrives after an order was cancelled, the alert is marked "paid after cancellation" and you refund by UPI.
