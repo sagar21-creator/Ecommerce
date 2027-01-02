@@ -20,4 +20,18 @@ public final class RefundDue {
         }
         return back;
     }
+
+    /**
+     * An order is being cancelled while the customer has sent a payment reference that nobody confirmed. The money may
+     * have arrived, so leave a line for the owner to check the bank and refund. Call this before the payment is failed.
+     */
+    public static void checkBank(JdbcClient jdbc, long orderId) {
+        jdbc.sql("""
+                insert into refund_due(order_id, amount, fee, kind)
+                select p.order_id, coalesce(p.upi_amount, p.amount), 0, 'CHECK' from payment p
+                 where p.order_id = :o and p.method = 'ONLINE' and p.status = 'SUBMITTED' and coalesce(p.upi_amount, p.amount) > 0
+                 limit 1
+                on conflict (order_id) do nothing
+                """).param("o", orderId).update();
+    }
 }

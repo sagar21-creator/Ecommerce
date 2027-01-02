@@ -28,6 +28,12 @@ public class OrderExpiry {
                           and not exists (select 1 from payment p where p.order_id = orders.id and p.status = 'SUBMITTED'))
                       or created_at < now() - interval '6 hours')
                   returning id),
+                checks as (
+                  insert into refund_due(order_id, amount, fee, kind)
+                  select p.order_id, coalesce(p.upi_amount, p.amount), 0, 'CHECK' from payment p
+                   where p.order_id in (select id from expired) and p.method = 'ONLINE' and p.status = 'SUBMITTED'
+                     and coalesce(p.upi_amount, p.amount) > 0
+                  on conflict (order_id) do nothing returning 1),
                 failed as (
                   update payment set status = 'FAILED' where order_id in (select id from expired)
                     and status in ('CREATED','SUBMITTED') returning 1),
@@ -40,7 +46,7 @@ public class OrderExpiry {
                 moves as (
                   insert into stock_movement(variant_id, quantity, reason)
                   select id, q, 'ADJUST' from restored returning 1)
-                select count(*) from expired where (select count(*) from failed) >= 0
+                select count(*) from expired where (select count(*) from failed) >= 0 and (select count(*) from checks) >= 0
                 """).query(Integer.class).single();
         if (n > 0) log.info("Cancelled {} unpaid orders", n);
     }

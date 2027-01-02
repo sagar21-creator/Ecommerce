@@ -127,6 +127,7 @@ public class AdminOrderService {
             com.example.shop.order.RefundDue.create(jdbc, o.id(), java.math.BigDecimal.ZERO, java.math.BigDecimal.ZERO);
         }
         if ("CANCELLED".equals(to) && "PENDING_PAYMENT".equals(o.status())) {
+            com.example.shop.order.RefundDue.checkBank(jdbc, o.id());   // R-11
             jdbc.sql("update payment set status = 'FAILED' where order_id = :id and status in ('CREATED','SUBMITTED')").param("id", o.id()).update();
         }
         if ("SHIPPED".equals(to)) {

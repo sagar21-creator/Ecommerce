@@ -24,7 +24,7 @@ public class AdminPaymentController {
     public record Confirm(BigDecimal receivedAmount, String utr) {}
     public record UpiSettings(String upiId, String payeeName, Integer cancelWindowHours, BigDecimal cancelFeePercent, BigDecimal cancelFeeMin) {}
     public record Refund(long id, String orderNo, String customer, String phone, BigDecimal amount, BigDecimal fee, String status,
-                         String reference, OffsetDateTime createdAt, String cancelledBy) {}
+                         String reference, OffsetDateTime createdAt, String cancelledBy, String kind) {}
     public record RefundDone(String reference) {}
     public record StatementResult(List<BankMatcher.Match> matches, List<String> confirmed) {}
 
@@ -133,11 +133,11 @@ public class AdminPaymentController {
     @GetMapping("/refunds")
     List<Refund> refunds(@RequestParam(defaultValue = "PENDING") String status) {
         return jdbc.sql("""
-                select r.id, o.order_no, o.contact_name, o.contact_phone, r.amount, r.fee, r.status, r.reference, r.created_at, o.cancelled_by
+                select r.id, o.order_no, o.contact_name, o.contact_phone, r.amount, r.fee, r.status, r.reference, r.created_at, o.cancelled_by, r.kind
                   from refund_due r join orders o on o.id = r.order_id where r.status = :s order by r.created_at
                 """).param("s", status.equals("DONE") ? "DONE" : "PENDING")
                 .query((rs, i) -> new Refund(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getBigDecimal(5), rs.getBigDecimal(6),
-                        rs.getString(7), rs.getString(8), rs.getObject(9, OffsetDateTime.class), rs.getString(10))).list();
+                        rs.getString(7), rs.getString(8), rs.getObject(9, OffsetDateTime.class), rs.getString(10), rs.getString(11))).list();
     }
 
     /** The owner has sent the money back by UPI. */
